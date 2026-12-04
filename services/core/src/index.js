@@ -81,7 +81,8 @@ async function pollSchedule() {
 
 async function pollClips() {
   const clips = await twitch.getClips(user.id);
-  cache.clips = { clips, updatedAt: new Date().toISOString() };
+  // The site shows the all-time most-viewed clips; Discord gets the new ones.
+  cache.clips = { clips: await twitch.getClips(user.id, 0, 12), updatedAt: new Date().toISOString() };
 
   if (discord && config.discord.postClips && config.discord.clipsChannelId) {
     const { post, markSeen } = planClipPosts({

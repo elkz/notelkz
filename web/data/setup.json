@@ -1,5 +1,5 @@
 {
-  "_help": "Each section is a heading in the Setup drawer. Add, remove or reorder items freely. 'label' is the left column, 'value' the right.",
+  "_help": "Each section is a heading in the Setup section. Add, remove or reorder items freely. 'label' is the left column, 'value' the right.",
   "sections": [
     { "title": "PC", "items": [
       { "label": "GPU", "value": "ASUS TUF RTX 5090" },

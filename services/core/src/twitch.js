@@ -78,12 +78,13 @@ export class TwitchClient {
     };
   }
 
-  /** Clips created in the last `days` days, newest first. */
+  /** Clips created in the last `days` days, newest first. days = 0: the most-viewed clips of all time. */
   async getClips(userId, days = 21, first = 20) {
     // Twitch defaults ended_at to a week after started_at, so both are set explicitly.
     const ended = new Date();
     const started = new Date(ended.getTime() - days * 864e5);
-    const json = await this.get('/clips', { broadcaster_id: userId, started_at: started.toISOString(), ended_at: ended.toISOString(), first });
+    const range = days ? { started_at: started.toISOString(), ended_at: ended.toISOString() } : {};
+    const json = await this.get('/clips', { broadcaster_id: userId, ...range, first });
     return json.data
       .map((c) => ({
         id: c.id,
