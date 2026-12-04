@@ -63,6 +63,7 @@
     else if (next) state = 'next';
     else if (schedule) state = 'none';
     document.body.dataset.state = state;
+    show('schedule');
 
     const S = $('[data-status]'), T = $('[data-title]'), P = $('[data-text]'), C = $('[data-count]'), B = $('[data-bar]'), W = $('[data-watch-label]');
     C.hidden = true; B.dataset.mode = ''; B.firstElementChild.style.width = ''; W.textContent = 'Watch on Twitch';
@@ -102,25 +103,26 @@
     tick(); timer = setInterval(tick, 1000);
   }
 
-  /* ---------- drawers ---------- */
+  /* ---------- sections ---------- */
   /* Game Tracker: served by the core service from the Logged & Loaded feed (cached, last good copy kept) */
   const LL_PROFILE = 'https://backlogged.notelkz.net/u/elkz';
   let GAMES = null;
-  const loadGames = () => get('/api/games').then((d) => (GAMES = d)).catch(() => { if (!GAMES) GAMES = { error: true }; });
+  const loadGames = () => get('/api/games').then((d) => (GAMES = d)).catch(() => { if (!GAMES) GAMES = { error: true }; }).then(() => show('games'));
   loadGames();
   let SETUP = [], FAME = null;
-  get('/data/setup.json').then((d) => (SETUP = d.sections || [])).catch(() => {});
+  get('/data/setup.json').then((d) => (SETUP = d.sections || [])).catch(() => {}).then(() => show('setup'));
   // StreamElements via the core service; the hand-edited file only when that isn't set up.
-  get('/api/fame').then((d) => (d.configured ? d : Promise.reject())).catch(() => get('/data/fame.json')).then((d) => (FAME = d)).catch(() => {});
+  get('/api/fame').then((d) => (d.configured ? d : Promise.reject())).catch(() => get('/data/fame.json')).then((d) => (FAME = d)).catch(() => {}).then(() => show('fame'));
   const views = {
     schedule: ['Schedule', () => { const list = schedule?.segments || []; if (document.body.dataset.state === 'holiday') return el('p', { class: 'empty', text: 'On a break, so nothing is scheduled right now.' });
       return list.length ? el('div', {}, list.map((x) => { const d = new Date(x.start); return el('div', { class: 'item' }, el('span', {}, el('b', { text: `${fDayS.format(d)} ${fTime.format(d)}` }), el('small', { text: fDate.format(d) })), el('span', {}, el('b', { text: x.title || 'Stream' }), el('small', { text: x.game || '' })), x.cancelled ? el('span', { class: 'tag', text: 'Cancelled' }) : null); })) : el('p', { class: 'empty', text: 'Nothing scheduled yet.' }); }],
-    setup: ['Setup', () => el('div', {}, SETUP.map((sec) => [el('p', { class: 'h3', text: sec.title }), sec.items.map((it) => el('div', { class: 'item' }, el('span', { text: it.label }), el('span', { text: it.value })))]))],
+    setup: ['Setup', () => el('div', { class: 'setup' }, SETUP.map((sec) => el('div', {},el('p', { class: 'h3', text: sec.title }), sec.items.map((it) => el('div', { class: 'item' }, el('span', { text: it.label }), el('span', { text: it.value }))))))],
     games: ['Game Tracker', () => {
       const https = (u, prefix = 'https://') => (typeof u === 'string' && u.startsWith(prefix) ? u : null);
       const profile = https(GAMES?.profile) || LL_PROFILE;
       const source = el('a', { class: 'gt-source', href: profile, rel: 'noopener', text: 'Tracked on Logged & Loaded' });
-      if (!GAMES || GAMES.error || GAMES.configured === false || !Array.isArray(GAMES.games)) {
+      if (!GAMES) return el('p', { class: 'empty', text: 'Loading…' });
+      if (GAMES.error || GAMES.configured === false || !Array.isArray(GAMES.games)) {
         return el('div', {}, el('p', { class: 'empty', text: "Couldn't load the game list just now. It's on Logged & Loaded in the meantime." }), source);
       }
       const row = (g, ordered) => {
@@ -135,19 +137,31 @@
           cover, el('span', { class: 'gt-text' }, title, meta ? el('small', { text: meta }) : null));
       };
       return el('div', {},
-        el('p', { class: 'h3', text: GAMES.title || 'Stream games' }),
+        GAMES.title ? el('p', { class: 'h3', text: GAMES.title }) : null,
         GAMES.games.length ? el('ol', { class: 'gt-list' }, GAMES.games.map((g) => row(g, true))) : el('p', { class: 'gt-note', text: 'No games on the list right now.' }),
         GAMES.stale ? el('p', { class: 'gt-note', text: "Logged & Loaded didn't answer just now, so this is the last saved copy." }) : null,
         source);
     }],
     fame: ['Wall of Fame', () => FAME && FAME.entries?.length ? el('div', {}, FAME.intro ? el('p', { class: 'empty', text: FAME.intro }) : null, FAME.entries.map((e) => [el('p', { class: 'h3', text: e.title }), el('div', { class: 'item' }, el('span', {}, el('b', { text: e.name }), e.note ? el('small', { text: e.note }) : null), e.value ? el('span', { text: e.value }) : null)])) : el('p', { class: 'empty', text: 'Nobody on the wall yet.' })],
   };
-  const dr = $('.drawer'); let opener;
-  const open = (k, b) => { const [t, f] = views[k]; opener = b; $('[data-dt]').textContent = t; $('[data-db]').replaceChildren(f()); dr.hidden = false; requestAnimationFrame(() => document.body.classList.add('open')); $('.x').focus(); };
-  const close = () => { document.body.classList.remove('open'); setTimeout(() => (dr.hidden = true), 450); opener?.focus(); };
-  $$('[data-open]').forEach((b) => b.addEventListener('click', async () => { if (b.dataset.open === 'games') await Promise.race([loadGames(), new Promise((r) => setTimeout(r, 1500))]); open(b.dataset.open, b); }));
-  $$('[data-close]').forEach((b) => b.addEventListener('click', close));
-  addEventListener('keydown', (e) => e.key === 'Escape' && document.body.classList.contains('open') && close());
+  /* Clips and past broadcasts from the core service. Only Twitch-hosted images and links are used. */
+  const tw = (u) => (typeof u === 'string' && /^https:\/\/([a-z0-9-]+\.)*(twitch\.tv|jtvnw\.net)\//.test(u) ? u : null);
+  const fDateS = new Intl.DateTimeFormat(L, { day: 'numeric', month: 'short' });
+  const views$ = (n) => `${Number(n || 0).toLocaleString(L)} view${n === 1 ? '' : 's'}`;
+  const hm = (sec) => { const h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60); return h ? `${h} h ${m} min` : `${m} min`; };
+  const card = (x, meta) => el('a', { class: 'clip', href: tw(x.url) || 'https://twitch.tv/elkz', rel: 'noopener' },
+    tw(x.thumbnail) ? el('img', { src: x.thumbnail, alt: '', loading: 'lazy', width: '480', height: '270' }) : el('span', { class: 'ph', 'aria-hidden': 'true' }),
+    el('b', { text: x.title || 'Untitled' }), el('small', { text: meta }));
+  Promise.allSettled([get('/api/clips'), get('/api/videos')]).then(([c, v]) => {
+    const clips = (c.value?.clips || []).slice().sort((a, b) => b.views - a.views).slice(0, 6);
+    const vods = (v.value?.videos || []).filter((x) => tw(x.thumbnail)).slice(0, 3);
+    if (!clips.length && !vods.length) return $('.jump a[href="#clips"]').remove();
+    $('[data-sec="clips"]').replaceChildren(...clips.map((x) => card(x, `${views$(x.views)} · ${fDateS.format(new Date(x.createdAt))}`)));
+    if (vods.length) { $('[data-vods-head]').hidden = false; $('[data-sec="vods"]').replaceChildren(el('div', { class: 'clips' }, vods.map((x) => card(x, `${hm(x.duration)} · ${fDateS.format(new Date(x.createdAt))}`)))); }
+    if (!clips.length) $('#clips h2').textContent = 'Past broadcasts', $('[data-vods-head]').hidden = true;
+    $('#clips').hidden = false;
+  });
+  const show = (k) => $(`[data-sec="${k}"]`).replaceChildren(views[k][1]());
 
   load();
   setInterval(() => { if (!document.hidden && !demo) load(); }, 60000);
