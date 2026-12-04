@@ -1,22 +1,24 @@
 # notelkz.net
 
-A one-page hub for **elkz** on Twitch: live status, countdown to the next stream, schedule, setup, game tracker, Wall of Fame, socials and Last.fm now playing.
+A one-page hub for **elkz** on Twitch: live status, countdown to the next stream, schedule, setup, game tracker, Wall of Fame, socials and Spotify now playing.
 
 ```
 web/                 the site (nginx serves this folder)
   index.html, app.css, app.js
   data/              ← edit these to change what the drawers show
     setup.json         Setup drawer
-    fame.json          Wall of Fame
+    fame.json          Wall of Fame (only used when StreamElements is not set up)
     status.json        holiday mode (see below)
-services/core/       small Node service (no dependencies): reads Twitch, Last.fm and Logged & Loaded, serves /api
+services/core/       small Node service (no dependencies): reads Twitch, Spotify, StreamElements and Logged & Loaded, serves /api
 deploy/              nginx config, systemd unit, update script
 ```
 
 ## How it works
 
-- The page asks `/api/status`, `/api/schedule` and `/api/music` every minute. The core service polls Twitch (live status every minute, schedule every 10 minutes) and Last.fm (every 30 seconds) and keeps the results in memory, so visitors never hit those APIs directly and no keys reach the browser.
+- The page asks `/api/status`, `/api/schedule` and `/api/music` every minute. The core service polls Twitch (live status every minute, schedule every 10 minutes) and Spotify (every 30 seconds) and keeps the results in memory, so visitors never hit those APIs directly and no keys reach the browser.
 - **Game Tracker** shows your public **Stream games** list from Logged & Loaded, in your order, under the list's own name. The service fetches it every 5 minutes and keeps the last good copy (also saved to disk), so the drawer never breaks if Logged & Loaded is down. Reorder or edit the list on Logged & Loaded and the site follows within about 5 minutes. To show a different public list, set `BACKLOGGED_FEED_URL` in `services/core/.env` (see `.env.example`). If the list is renamed or made private, the site keeps the last copy and `/api/health` says what's wrong.
+- **Wall of Fame** shows your StreamElements all-time and monthly top tipper, top cheerer and top sub gifter, refreshed every 5 minutes. Set `STREAMELEMENTS_CHANNEL_ID` and `STREAMELEMENTS_JWT` in `.env`; without them the drawer falls back to `web/data/fame.json`.
+- **Now playing** comes from Spotify (free account is fine). Set it up once with the steps in `.env.example`.
 - The page picks its state by itself: **live**, **next stream** (countdown), **nothing scheduled**, or **holiday**.
 - **Holiday** turns on when your Twitch schedule is in vacation mode, or when `web/data/status.json` says `"mode": "holiday"`. Set `"until": "YYYY-MM-DD"` to show a return date and countdown; set `"mode": "auto"` to go back.
 - Optional: with Discord settings in `.env`, the service also mirrors your Twitch schedule into Discord events and posts new clips to a channel (see `services/core/.env.example`).
@@ -37,7 +39,7 @@ Preview any state without being live: `/?demo=offline`, `/?demo=live`, `/?demo=h
 
 ```bash
 git clone https://github.com/elkz/notelkz /var/www/notelkz
-cp /var/www/notelkz/services/core/.env.example /var/www/notelkz/services/core/.env   # fill in TWITCH_* and LASTFM_*
+cp /var/www/notelkz/services/core/.env.example /var/www/notelkz/services/core/.env   # fill in TWITCH_*, SPOTIFY_* and STREAMELEMENTS_*
 chmod 644 /var/www/notelkz/services/core/.env
 cp /var/www/notelkz/deploy/notelkz-core.service /etc/systemd/system/
 systemctl daemon-reload && systemctl enable --now notelkz-core

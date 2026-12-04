@@ -1,6 +1,6 @@
 # /etc/systemd/system/notelkz-core.service
 [Unit]
-Description=notelkz core (Twitch + Last.fm API)
+Description=notelkz core (Twitch, Spotify, StreamElements)
 After=network-online.target
 Wants=network-online.target
 

@@ -129,14 +129,55 @@ test('Discord client waits and retries on rate limits', async () => {
   assert.deepEqual(slept, [600]);
 });
 
-import { parseRecentTrack } from '../src/lastfm.js';
-test('Last.fm: now playing and last played tracks', () => {
-  const playing = parseRecentTrack({ recenttracks: { track: [{ name: 'Song', artist: { '#text': 'Band' }, url: 'u', '@attr': { nowplaying: 'true' }, image: [{ size: 'medium', '#text': 'm.jpg' }, { size: 'large', '#text': 'l.jpg' }] }] } });
-  assert.deepEqual(playing, { nowPlaying: true, track: 'Song', artist: 'Band', url: 'u', image: 'l.jpg', playedAt: null });
-  const last = parseRecentTrack({ recenttracks: { track: [{ name: 'Old', artist: { '#text': 'Band' }, date: { uts: '1700000000' } }] } });
+import { parsePlayer, SpotifyClient } from '../src/spotify.js';
+const spTrack = (name) => ({ name, artists: [{ name: 'Band' }, { name: 'Guest' }], external_urls: { spotify: 'https://open.spotify.com/track/1' }, album: { images: [{ url: 'big.jpg' }, { url: 'mid.jpg' }] } });
+test('Spotify: now playing, else last played', () => {
+  assert.deepEqual(parsePlayer({ is_playing: true, item: spTrack('Song') }, null), { nowPlaying: true, track: 'Song', artist: 'Band, Guest', url: 'https://open.spotify.com/track/1', image: 'mid.jpg', playedAt: null });
+  const last = parsePlayer({ is_playing: false, item: spTrack('Paused') }, { items: [{ track: spTrack('Old'), played_at: '2026-12-01T20:00:00Z' }] });
   assert.equal(last.nowPlaying, false);
-  assert.equal(last.playedAt, '2023-11-14T22:13:20.000Z');
-  assert.deepEqual(parseRecentTrack({}), { track: null });
+  assert.equal(last.track, 'Old');
+  assert.equal(last.playedAt, '2026-12-01T20:00:00Z');
+  assert.deepEqual(parsePlayer(null, { items: [] }), { track: null });
+  assert.deepEqual(parsePlayer({ is_playing: true, item: null }, null), { track: null }); // ad or podcast
+});
+
+test('Spotify: refreshes the token once, falls back to recently played on 204', async () => {
+  const calls = [];
+  const fetch = async (url) => {
+    calls.push(String(url));
+    if (String(url).includes('/api/token')) return new Response(JSON.stringify({ access_token: 'A', expires_in: 3600 }));
+    if (String(url).endsWith('currently-playing')) return new Response(null, { status: 204 });
+    return new Response(JSON.stringify({ items: [{ track: spTrack('Old'), played_at: 'T' }] }));
+  };
+  const s = new SpotifyClient({ clientId: 'i', clientSecret: 's', refreshToken: 'r', fetch });
+  assert.equal((await s.nowPlaying()).track, 'Old');
+  await s.nowPlaying();
+  assert.equal(calls.filter((u) => u.includes('/api/token')).length, 1);
+});
+
+import { parseSession, fetchFame } from '../src/streamelements.js';
+test('StreamElements: wall entries in order, empty slots left out', () => {
+  const data = {
+    'tip-alltime-top-donator': { name: 'Alice', amount: 125.5 },
+    'tip-monthly-top-donator': { name: '', amount: 0 },
+    'cheer-alltime-top-donator': { name: 'Bob', amount: 12000 },
+    'subscriber-alltime-gifter': { name: 'Cat', amount: 1 },
+  };
+  assert.deepEqual(parseSession({ data }), [
+    { title: 'Top tipper', name: 'Alice', value: '£125.50' },
+    { title: 'Top cheerer', name: 'Bob', value: '12,000 bits' },
+    { title: 'Top sub gifter', name: 'Cat', value: '1 gifted sub' },
+  ]);
+  assert.equal(parseSession({ data }, 'USD')[0].value, 'US$125.50');
+  assert.throws(() => parseSession({}), /no data/);
+});
+
+test('StreamElements: sends the JWT and reports HTTP errors', async () => {
+  let auth;
+  const ok = async (url, o) => { auth = o.headers.authorization; return new Response(JSON.stringify({ data: {} })); };
+  assert.deepEqual(await fetchFame({ channelId: 'C1', token: 'T', fetch: ok }), { entries: [] });
+  assert.equal(auth, 'Bearer T');
+  await assert.rejects(fetchFame({ channelId: 'C1', token: 'T', fetch: async () => new Response('', { status: 401 }) }), /401/);
 });
 
 import { normaliseFeed, safeUrl, fetchGames, listKey } from '../src/backlogged.js';

@@ -20,9 +20,18 @@ export const config = {
     url: env.BACKLOGGED_FEED_URL ?? 'https://backlogged.notelkz.net/api/public/elkz/games?lists=stream-games&count=30',
   },
 
-  lastfm: {
-    apiKey: env.LASTFM_API_KEY || '',
-    user: env.LASTFM_USER || 'notelkz',
+  // Spotify now playing. Get the refresh token once with: node --env-file=.env scripts/spotify-auth.js
+  spotify: {
+    clientId: env.SPOTIFY_CLIENT_ID || '',
+    clientSecret: env.SPOTIFY_CLIENT_SECRET || '',
+    refreshToken: env.SPOTIFY_REFRESH_TOKEN || '',
+  },
+
+  // StreamElements session stats for the Wall of Fame.
+  streamelements: {
+    channelId: env.STREAMELEMENTS_CHANNEL_ID || '',
+    token: env.STREAMELEMENTS_JWT || '',
+    currency: env.STREAMELEMENTS_CURRENCY || 'GBP',
   },
 
   discord: {
@@ -46,6 +55,7 @@ export const config = {
     videos: num(env.POLL_VIDEOS_SECONDS, 1800) * 1000,
     music: num(env.POLL_MUSIC_SECONDS, 30) * 1000,
     games: num(env.POLL_GAMES_SECONDS, 300) * 1000,
+    fame: num(env.POLL_FAME_SECONDS, 300) * 1000,
   },
 };
 
