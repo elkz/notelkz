@@ -11,11 +11,12 @@ import { DiscordClient } from './discord.js';
 import { createServer } from './server.js';
 import { planEventSync, applyEventPlan, planLiveTransition, planClipPosts, clipMessage } from './sync.js';
 import { EventStatus } from './discord.js';
-import { getRecentTrack } from './lastfm.js';
+import { SpotifyClient } from './spotify.js';
+import { fetchFame } from './streamelements.js';
 import { fetchGames } from './backlogged.js';
 
 const twitchUrl = `https://www.twitch.tv/${config.twitch.login}`;
-const cache = { status: null, schedule: null, clips: null, videos: null, music: null, games: null };
+const cache = { status: null, schedule: null, clips: null, videos: null, music: null, games: null, fame: null };
 const lastRun = {};
 const lastError = {};
 const state = await loadState(config.stateFile);
@@ -155,13 +156,24 @@ if (config.backlogged.url) {
   cache.games = { configured: false };
 }
 
-if (config.lastfm.apiKey) {
+if (config.spotify.clientId && config.spotify.clientSecret && config.spotify.refreshToken) {
+  const spotify = new SpotifyClient(config.spotify);
   every('music', config.intervals.music, async () => {
-    cache.music = { configured: true, user: config.lastfm.user, ...(await getRecentTrack(config.lastfm)), updatedAt: new Date().toISOString() };
+    cache.music = { configured: true, ...(await spotify.nowPlaying()), updatedAt: new Date().toISOString() };
   });
 } else {
   cache.music = { configured: false };
-  log.warn('LASTFM_API_KEY not set: now playing is off.');
+  log.warn('SPOTIFY_CLIENT_ID / SPOTIFY_CLIENT_SECRET / SPOTIFY_REFRESH_TOKEN not set: now playing is off.');
+}
+
+if (config.streamelements.channelId && config.streamelements.token) {
+  // On failure the last good wall stays in the cache.
+  every('fame', config.intervals.fame, async () => {
+    cache.fame = { configured: true, ...(await fetchFame(config.streamelements)), updatedAt: new Date().toISOString() };
+  });
+} else {
+  cache.fame = { configured: false };
+  log.warn('STREAMELEMENTS_CHANNEL_ID / STREAMELEMENTS_JWT not set: Wall of Fame uses web/data/fame.json.');
 }
 
 if (!twitch) {

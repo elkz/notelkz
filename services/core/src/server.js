@@ -9,6 +9,7 @@ const routes = {
   '/api/videos': { key: 'videos', maxAge: 300 },
   '/api/music': { key: 'music', maxAge: 20 },
   '/api/games': { key: 'games', maxAge: 60 },
+  '/api/fame': { key: 'fame', maxAge: 120 },
 };
 
 export function createServer(cache, health) {

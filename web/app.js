@@ -35,7 +35,7 @@
     render();
   }
 
-  /* ---------- Last.fm now playing (via the core service, so the API key stays private) ---------- */
+  /* ---------- Spotify now playing (via the core service, so the keys stay private) ---------- */
   function music(m) {
     const np = $('[data-np]');
     if (!m || !m.configured || !m.track) { np.hidden = true; return; }
@@ -44,6 +44,7 @@
     $('[data-np-label]').textContent = m.nowPlaying ? 'Listening to' : 'Last played';
     $('[data-np-track]').textContent = m.artist ? `${m.track} · ${m.artist}` : m.track;
     np.title = $('[data-np-track]').textContent;
+    if (m.url?.startsWith('https://open.spotify.com/')) np.href = m.url;
   }
 
   /* ---------- states ---------- */
@@ -109,7 +110,8 @@
   loadGames();
   let SETUP = [], FAME = null;
   get('/data/setup.json').then((d) => (SETUP = d.sections || [])).catch(() => {});
-  get('/data/fame.json').then((d) => (FAME = d)).catch(() => {});
+  // StreamElements via the core service; the hand-edited file only when that isn't set up.
+  get('/api/fame').then((d) => (d.configured ? d : Promise.reject())).catch(() => get('/data/fame.json')).then((d) => (FAME = d)).catch(() => {});
   const views = {
     schedule: ['Schedule', () => { const list = schedule?.segments || []; if (document.body.dataset.state === 'holiday') return el('p', { class: 'empty', text: 'On a break, so nothing is scheduled right now.' });
       return list.length ? el('div', {}, list.map((x) => { const d = new Date(x.start); return el('div', { class: 'item' }, el('span', {}, el('b', { text: `${fDayS.format(d)} ${fTime.format(d)}` }), el('small', { text: fDate.format(d) })), el('span', {}, el('b', { text: x.title || 'Stream' }), el('small', { text: x.game || '' })), x.cancelled ? el('span', { class: 'tag', text: 'Cancelled' }) : null); })) : el('p', { class: 'empty', text: 'Nothing scheduled yet.' }); }],
