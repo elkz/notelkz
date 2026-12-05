@@ -157,6 +157,23 @@
   const clip = (x, meta) => el('a', { class: 'clip', href: tw(x.url) || 'https://twitch.tv/elkz', rel: 'noopener' },
     el('span', { class: 'print' }, tw(x.thumbnail) ? el('img', { src: x.thumbnail, alt: '', loading: 'lazy', width: '480', height: '270' }) : null),
     el('b', { text: x.title || 'Untitled clip' }), el('small', { text: meta }));
+  /* Clips and past broadcasts play in place: a click swaps the thumbnail for Twitch's player (one at a time). Ctrl/middle-click still opens Twitch. */
+  let playing = null;
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a.clip');
+    if (!a || e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const m = a.href.match(/twitch\.tv\/(?:\w+\/clip\/|videos\/)([\w-]+)/);
+    if (!m) return;
+    e.preventDefault();
+    const host = location.hostname, src = a.href.includes('/clip/')
+      ? `https://clips.twitch.tv/embed?clip=${m[1]}&parent=${host}&autoplay=true`
+      : `https://player.twitch.tv/?video=v${m[1]}&parent=${host}&autoplay=true`;
+    if (playing) playing.box.replaceWith(playing.a);
+    const box = el('div', { class: 'clip' }, el('div', { class: 'print playing' }, el('iframe', { src, title: a.querySelector('b').textContent, allow: 'autoplay; fullscreen', allowfullscreen: '' })), ...[...a.children].slice(1).map((n) => n.cloneNode(true)));
+    a.replaceWith(box);
+    playing = { a, box };
+  });
+
   Promise.allSettled([get('/api/clips'), get('/api/videos')]).then(([c, v]) => {
     const clips = (c.value?.clips || []).slice().sort((a, b) => b.views - a.views).slice(0, 6);
     const vods = (v.value?.videos || []).filter((x) => tw(x.thumbnail)).slice(0, 2);
@@ -202,12 +219,23 @@
   /* Sections ease in as they scroll into view. Without JS (or with reduced motion) everything just shows. */
   document.documentElement.classList.add('js');
   const io = 'IntersectionObserver' in window && new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
-  function reveal() { if (io) document.querySelectorAll('.ph, .about-text, .reel, .band > *, .herd-grid > *, [data-sec]').forEach((n) => n.classList.contains('in') || io.observe(n)); else document.querySelectorAll('.ph, .about-text, .reel, .band > *, .herd-grid > *, [data-sec]').forEach((n) => n.classList.add('in')); }
+  function reveal() { if (io) document.querySelectorAll('.ph, .about-text, .reel, .band > *, .herd-grid > *, .projects > *, [data-sec]').forEach((n) => n.classList.contains('in') || io.observe(n)); else document.querySelectorAll('.ph, .about-text, .reel, .band > *, .herd-grid > *, .projects > *, [data-sec]').forEach((n) => n.classList.add('in')); }
   reveal();
   // The top bar floats over the opening art, then turns solid.
-  const bar = () => $('.top').classList.toggle('solid', scrollY > 40);
+  const bar = () => { $('.top').classList.toggle('solid', scrollY > 40); $('.totop').classList.toggle('on', scrollY > innerHeight); };
   addEventListener('scroll', bar, { passive: true }); bar();
 
   load();
   setInterval(() => { if (!document.hidden && !demo) load(); }, 60000);
+
+  /* A soft orange torch follows the mouse over the dark page. Mouse and trackpad only; off for reduced motion. */
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const spot = document.body.appendChild(el('div', { class: 'spot', 'aria-hidden': 'true' }));
+    let raf = 0;
+    addEventListener('pointermove', (e) => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => { spot.style.setProperty('--x', `${e.clientX}px`); spot.style.setProperty('--y', `${e.clientY}px`); spot.classList.add('on'); });
+    }, { passive: true });
+    document.documentElement.addEventListener('pointerleave', () => spot.classList.remove('on'));
+  }
 })();

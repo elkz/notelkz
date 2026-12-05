@@ -14,10 +14,10 @@ export const config = {
     login: (env.TWITCH_LOGIN || 'elkz').toLowerCase(),
   },
 
-  // Logged & Loaded public feed for the Game Tracker: the list named in ?lists= (your public "Stream games" list).
+  // Logged & Loaded public feed for the Game Tracker: the list named in ?lists= (your public Backlog list).
   // Set BACKLOGGED_FEED_URL= (empty) to turn it off.
   backlogged: {
-    url: env.BACKLOGGED_FEED_URL ?? 'https://backlogged.notelkz.net/api/public/elkz/games?lists=stream-games&count=30',
+    url: env.BACKLOGGED_FEED_URL ?? 'https://backlogged.notelkz.net/api/public/elkz/games?lists=backlog&count=30',
   },
 
   // Spotify now playing. Get the refresh token once with: node --env-file=.env scripts/spotify-auth.js
