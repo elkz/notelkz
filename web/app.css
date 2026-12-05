@@ -51,10 +51,20 @@ h1, h2, h3 { font-family: var(--big); font-weight: 800; line-height: .92; margin
 
 /* ---------- 1. the opening screen: the offline art, full bleed ---------- */
 .intro { position: relative; min-height: 100svh; display: grid; align-items: end; isolation: isolate; overflow: hidden; }
-.art { position: absolute; inset: 0; z-index: -2; }
-.art video { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; display: block; }
+.art { position: absolute; inset: 0; z-index: -2; overflow: hidden; }
+.montage, .montage img { position: absolute; inset: 0; }
+/* clip stills crossfade behind the wordmark, darkened and softened so the type stays on top */
+.montage img { width: 100%; height: 100%; object-fit: cover; opacity: 0; filter: blur(2px) saturate(1.1) brightness(.5); transform: scale(1.04); transition: opacity 1.4s ease, transform 7s linear; }
+.montage img.on { opacity: 1; transform: scale(1.12); }
+
+/* the wordmark from the offline screen, wiped in behind an orange line like the stinger */
+.brand { position: absolute; left: 50%; top: 40%; z-index: 1; width: clamp(240px, 30vw, 460px); translate: -50% -50%; }
+.brand img { width: 100%; filter: drop-shadow(0 12px 30px rgb(0 0 0 / .6)); clip-path: inset(0 100% 0 0); animation: wipe .8s cubic-bezier(.7, 0, .2, 1) .3s forwards; }
+.brand::after { content: ''; position: absolute; top: -6%; bottom: -6%; left: 0; width: 5px; background: var(--orange); opacity: 0; animation: bar .8s cubic-bezier(.7, 0, .2, 1) .3s; }
+@keyframes wipe { to { clip-path: inset(0 0 0 0); } }
+@keyframes bar { 0% { left: 0; opacity: 1; } 90% { left: 100%; opacity: 1; } 100% { left: 100%; opacity: 0; } }
 .intro::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, var(--bg) 0, rgb(13 13 15 / .75) 26%, transparent 60%), linear-gradient(to bottom, rgb(13 13 15 / .6), transparent 22%); }
-[data-state="live"] .art video { filter: blur(14px) brightness(.45); }
+[data-state="live"] .art .montage { filter: blur(14px) brightness(.45); }
 .intro-in { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 2.5rem; padding: 7rem var(--pad) clamp(3.5rem, 9vh, 6rem); }
 [data-state="live"] .intro-in { grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr); align-self: center; }
 .player { aspect-ratio: 16 / 9; background: #000; box-shadow: 0 0 0 2px var(--orange), 0 40px 80px -20px #000; }
@@ -178,16 +188,17 @@ h1 { font-size: clamp(3.6rem, 9vw, 8.5rem); }
 
 /* ---------- footer ---------- */
 .foot { padding: calc(clamp(4rem, 8vw, 6rem) + var(--slant)) var(--pad) 3rem; background: var(--knit); clip-path: polygon(0 var(--slant), 100% 0, 100% 100%, 0 100%); display: grid; gap: 2rem; }
-.foot-big { margin: 0; font: 800 clamp(3rem, 8vw, 6.5rem)/.9 var(--big); text-transform: uppercase; }
+.foot > * { min-width: 0; }
+.foot-big { margin: 0; font: 800 clamp(2.4rem, 8vw, 6.5rem)/.9 var(--big); overflow-wrap: anywhere; text-transform: uppercase; }
 .foot-big span { color: var(--orange); }
 .socials { display: flex; flex-wrap: wrap; gap: .75rem; }
-.socials a { display: inline-flex; align-items: center; gap: .8rem; padding: .45rem 1.3rem .45rem .45rem; background: var(--bg); box-shadow: var(--lift); font: 700 .78rem/1 var(--mono); letter-spacing: .18em; text-transform: uppercase; text-decoration: none; transition: transform .15s ease; }
+.socials a { display: inline-flex; max-width: 100%; align-items: center; gap: .8rem; padding: .45rem 1.3rem .45rem .45rem; background: var(--bg); box-shadow: var(--lift); font: 700 .78rem/1 var(--mono); letter-spacing: .18em; text-transform: uppercase; text-decoration: none; transition: transform .15s ease; }
 .socials a:hover { transform: translateY(-2px); color: var(--orange); }
 .socials svg { width: 2.4rem; height: 2.4rem; padding: .6rem; background: var(--orange); color: var(--bg); }
 .foot-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; color: var(--soft); font-size: .8rem; }
 .np { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; text-decoration: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .np span { color: #1ed760; font-weight: 700; }
-.np b { color: var(--text); font-weight: 500; }
+.np b { color: var(--text); font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .note { margin: 0; }
 
 /* ---------- scroll reveal (only when the script runs) ---------- */
@@ -209,8 +220,8 @@ h1 { font-size: clamp(3.6rem, 9vw, 8.5rem); }
 @media (max-width: 700px) {
   /* phones: the art sits above the text instead of under it */
   .intro { display: block; min-height: 0; }
-  .art { position: relative; inset: auto; aspect-ratio: 4 / 3; margin-top: 3.5rem; }
-  .art video { object-position: center 40%; }
+  .art { position: relative; inset: auto; aspect-ratio: 4 / 3; margin-top: 6.25rem; }
+  .brand { top: calc(6.25rem + 37.5vw); width: min(56vw, 260px); }
   .intro::after { background: linear-gradient(to bottom, rgb(13 13 15 / .7), transparent 15%, transparent 35%, var(--bg) 58%); }
   .intro-in { padding: 0 var(--pad) 5rem; margin-top: -2.5rem; }
 }
@@ -223,7 +234,8 @@ h1 { font-size: clamp(3.6rem, 9vw, 8.5rem); }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .cue span { animation: none; }
+  .cue span, .brand::after { animation: none; }
+  .brand img { animation: none; clip-path: none; }
   *, *::before, *::after { transition: none !important; }
   .js .ph, .js .about-text, .js .reel, .js .band > *, .js .herd-grid > *, .js [data-sec] { opacity: 1; translate: 0 0; }
 }
