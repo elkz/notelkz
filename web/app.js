@@ -97,13 +97,18 @@
       P.textContent = 'Follow on Twitch to get a notification when I go live.';
     }
   }
-  // Live: swap the offline art for the Twitch player (muted, so it can autoplay). Built once per live session.
+  // Live: the stream and its chat take over the top of the page (the player starts muted, so it can autoplay).
+  // Built once per live session. Phones get the player only: Twitch's chat is cramped there, and the Watch button opens the app.
   function screen(live) {
     const F = $('[data-frame]'), on = !!F.querySelector('iframe');
     $('[data-top-watch]').textContent = live ? 'Watch live now' : 'Watch the stream';
     if (live === on) return;
     F.hidden = !live;
-    F.replaceChildren(live ? el('iframe', { src: `https://player.twitch.tv/?channel=elkz&parent=${location.hostname}&muted=true`, title: 'elkz live on Twitch', allowfullscreen: '' }) : '');
+    const host = location.hostname;
+    F.replaceChildren(...(live ? [
+      el('div', { class: 'vid' }, el('iframe', { src: `https://player.twitch.tv/?channel=elkz&parent=${host}&muted=true`, title: 'elkz live on Twitch', allow: 'autoplay; fullscreen', allowfullscreen: '' })),
+      el('iframe', { class: 'chat', src: `https://www.twitch.tv/embed/elkz/chat?parent=${host}&darkpopout`, title: 'Twitch chat' }),
+    ] : []));
   }
   function countdown(target) {
     const C = $('[data-count]'); C.hidden = false;
@@ -114,7 +119,11 @@
   /* ---------- sections ---------- */
   // The backlog is edited on /admin: 'stream' (what's coming up on stream) and 'all' (everything).
   let BACKLOG = null;
-  let SETUP = [], FAME = null;
+  let SETUP = [], FAME = null, PHOTOS = { setup: [], gallery: [] };
+  /* Photos uploaded on /admin. Each opens full size in a viewer. */
+  const snaps = (list, lead) => el('ul', { class: lead && list.length > 2 ? 'snaps snaps--lead' : 'snaps' }, list.map((p) => el('li', {},
+    el('button', { type: 'button', class: 'snap', 'data-full': `/api/media/${p.file}`, 'data-caption': p.caption || '', 'aria-label': p.caption ? `Open photo: ${p.caption}` : 'Open photo' },
+      el('img', { src: `/api/media/${p.file}`, alt: p.caption || '', loading: 'lazy', width: p.w || null, height: p.h || null }), p.caption ? el('span', { text: p.caption }) : null))));
   const https = (u, prefix = 'https://') => (typeof u === 'string' && u.startsWith(prefix) ? u : null);
   const views = {
     schedule: () => {
@@ -125,20 +134,27 @@
         el('span', { class: 'd', text: fShort.format(d) }), el('span', { class: 't', text: fTime.format(d) }),
         el('span', {}, el('b', { text: x.title || 'Stream' }), el('small', { text: x.game || 'Game to be announced' }))); }));
     },
-    setup: () => SETUP.length ? el('div', { class: 'rig' }, SETUP.map((sec) => el('div', {}, el('h3', { text: sec.title }),
-      el('dl', {}, sec.items.map((it) => el('div', {}, el('dt', { text: it.label }), el('dd', { text: it.value }))))))) : el('p', { class: 'empty', text: 'Loading the setup.' }),
+    photos: () => PHOTOS.gallery.length ? snaps(PHOTOS.gallery, true) : '',
+    setup: () => SETUP.length ? el('div', {}, PHOTOS.setup.length ? snaps(PHOTOS.setup, true) : null, el('div', { class: 'rig' }, SETUP.map((sec) => el('div', {}, el('h3', { text: sec.title }),
+      el('dl', {}, sec.items.map((it) => el('div', {}, el('dt', { text: it.label }), el('dd', { text: it.value })))))))) : el('p', { class: 'empty', text: 'Loading the setup.' }),
     games: () => {
       if (!BACKLOG) return el('p', { class: 'empty', text: 'Loading the backlog.' });
       const list = (k) => (Array.isArray(BACKLOG[k]) ? BACKLOG[k] : []).filter((g) => typeof g?.name === 'string' && g.name.trim());
       const stream = list('stream'), all = list('all');
+      // This year's finished games, newest first (the admin page adds them to the front).
+      const year = String(new Date().getFullYear());
+      const done = list('done').filter((g) => typeof g.done === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(g.done) && g.done.startsWith(year));
       // Nothing to show: hide the section and its link rather than print an apology.
-      const none = !stream.length && !all.length;
+      const none = !stream.length && !all.length && !done.length;
       $('#backlog').hidden = none; $('.jump a[href="#backlog"]').hidden = none;
       if (none) return '';
       return el('div', {},
         stream.length ? [el('h3', { class: 'sub', text: 'Up next on stream' }), el('ol', { class: 'shelf' }, stream.map((g) => el('li', {},
           el('span', { class: 'box' }, igdb(g.cover, 'cover_big') ? el('img', { src: igdb(g.cover, 'cover_big'), alt: '', loading: 'lazy', width: '264', height: '352' }) : el('span', { class: 'nocover', text: g.name })),
           el('b', { text: g.name }), el('small', { text: gameMeta(g) }))))] : null,
+        done.length ? [el('h3', { class: 'sub', text: `Finished in ${year}` }), el('ol', { class: 'shelf shelf--done' }, done.map((g) => el('li', {},
+          el('span', { class: 'box' }, igdb(g.cover, 'cover_big') ? el('img', { src: igdb(g.cover, 'cover_big'), alt: '', loading: 'lazy', width: '264', height: '352' }) : el('span', { class: 'nocover', text: g.name })),
+          el('b', { text: g.name }), el('small', { text: fDateS.format(new Date(`${g.done}T12:00:00`)) }))))] : null,
         all.length ? pile(all) : null);
     },
     fame: () => FAME && FAME.entries?.length ? el('div', {}, FAME.intro ? el('p', { class: 'empty', text: FAME.intro }) : null,
@@ -150,6 +166,32 @@
   // Saved from /admin; until the first save, the starter file in web/data.
   get('/api/backlog').catch(() => get('/data/backlog.json')).then((d) => (BACKLOG = d)).catch(() => (BACKLOG = {})).then(() => show('games'));
   get('/data/setup.json').then((d) => (SETUP = d.sections || [])).catch(() => {}).then(() => show('setup'));
+  get('/api/photos').then((d) => {
+    PHOTOS = { setup: Array.isArray(d.setup) ? d.setup : [], gallery: Array.isArray(d.gallery) ? d.gallery : [] };
+    show('photos');
+    if (SETUP.length) show('setup');
+    // Once there are photos, the photography card links down to them.
+    if (PHOTOS.gallery.length) $('[data-photo-link]').replaceWith(el('a', { class: 'btn btn--line', href: '#photos', text: 'See the photos' }));
+  }).catch(() => {});
+  get('/api/herd').then((d) => {
+    if (!Number.isInteger(d.members)) return;
+    const n = (x) => x.toLocaleString(L);
+    $('[data-herd]').replaceChildren(`${n(d.members)} in the herd`, ...(Number.isInteger(d.online) ? [' · ', el('b', { text: `${n(d.online)} online now` })] : []));
+    $('[data-herd]').hidden = false;
+  }).catch(() => {});
+
+  /* The photo viewer: one <dialog>, filled on click. Esc, the backdrop or Close shuts it. */
+  const box = el('dialog', { class: 'lightbox', 'aria-label': 'Photo' }, el('img', { alt: '' }), el('div', { class: 'lightbox-row' }, el('p'), el('button', { type: 'button', text: 'Close' })));
+  document.body.append(box);
+  box.addEventListener('click', (e) => { if (e.target === box || e.target.closest('button')) box.close(); });
+  document.addEventListener('click', (e) => {
+    const s = e.target.closest('.snap');
+    if (!s) return;
+    const img = box.querySelector('img');
+    img.src = s.dataset.full; img.alt = s.dataset.caption;
+    box.querySelector('p').textContent = s.dataset.caption;
+    box.showModal();
+  });
   // StreamElements via the core service; the hand-edited file only when that isn't set up.
   get('/api/fame').then((d) => (d.configured ? d : Promise.reject())).catch(() => get('/data/fame.json')).then((d) => (FAME = d)).catch(() => {}).then(() => show('fame'));
 
@@ -200,14 +242,14 @@
     if (e.target.closest('.clip-close')) return stop();
     const a = e.target.closest('a.clip');
     if (!a || e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    const m = a.href.match(/twitch\.tv\/(?:\w+\/clip\/|videos\/)([\w-]+)/);
-    if (!m) return;
+    const m = a.href.match(/twitch\.tv\/(?:\w+\/clip\/|videos\/)([\w-]+)/), y = a.href.match(/^https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})$/);
+    if (!m && !y) return;
     e.preventDefault();
-    const host = location.hostname, src = a.href.includes('/clip/')
-      ? `https://clips.twitch.tv/embed?clip=${m[1]}&parent=${host}&autoplay=true`
+    const host = location.hostname, src = y ? `https://www.youtube-nocookie.com/embed/${y[1]}?autoplay=1&rel=0`
+      : a.href.includes('/clip/') ? `https://clips.twitch.tv/embed?clip=${m[1]}&parent=${host}&autoplay=true`
       : `https://player.twitch.tv/?video=v${m[1]}&parent=${host}&autoplay=true`;
     const box = el('div', { class: 'clip clip--playing' }, el('div', { class: 'print playing' }, el('iframe', { src, title: a.querySelector('b').textContent, allow: 'autoplay; fullscreen', allowfullscreen: '' })),
-      el('div', { class: 'clip-row' }, el('div', {}, ...[...a.children].slice(1).map((n) => n.cloneNode(true))), el('span', { class: 'clip-btns' }, el('a', { class: 'clip-close', href: a.href, target: '_blank', rel: 'noopener', text: 'Watch on Twitch' }), el('button', { type: 'button', class: 'clip-close', text: 'Close' }))));
+      el('div', { class: 'clip-row' }, el('div', {}, ...[...a.children].slice(1).map((n) => n.cloneNode(true))), el('span', { class: 'clip-btns' }, el('a', { class: 'clip-close', href: a.href, target: '_blank', rel: 'noopener', text: y ? 'Watch on YouTube' : 'Watch on Twitch' }), el('button', { type: 'button', class: 'clip-close', text: 'Close' }))));
     box.style.viewTransitionName = a.style.viewTransitionName;
     const prev = playing;
     playing = { a, box };
@@ -215,10 +257,16 @@
       .then(() => box.scrollIntoView({ block: 'center', behavior: calm.matches ? 'auto' : 'smooth' }));
   });
 
-  Promise.allSettled([get('/api/clips'), get('/api/videos')]).then(([c, v]) => {
+  // YouTube uploads: thumbnails are saved by the core service and served from this site.
+  const ytCard = (x) => el('a', { class: 'clip', href: `https://www.youtube.com/watch?v=${x.id}`, rel: 'noopener' },
+    el('span', { class: 'print' }, https(x.thumbnail, '/api/media/') ? el('img', { src: x.thumbnail, alt: '', loading: 'lazy', width: '480', height: '270' }) : null),
+    el('b', { text: x.title || 'Untitled video' }), el('small', { text: x.published ? fDateS.format(new Date(x.published)) : 'YouTube' }));
+  Promise.allSettled([get('/api/clips'), get('/api/videos'), get('/api/youtube')]).then(([c, v, y]) => {
     const clips = (c.value?.clips || []).slice().sort((a, b) => b.views - a.views).slice(0, 6);
     const vods = (v.value?.videos || []).filter((x) => tw(x.thumbnail)).slice(0, 2);
-    if (!clips.length && !vods.length) return $('.jump a[href="#clips"]').remove();
+    const yt = (y.value?.videos || []).filter((x) => /^[\w-]{11}$/.test(x.id)).slice(0, 3);
+    if (yt.length) { $('[data-yt-head]').hidden = false; $('[data-sec="yt"]').replaceChildren(el('div', { class: 'clip-grid' }, yt.map(ytCard))); }
+    if (!clips.length && !vods.length && !yt.length) return $('.jump a[href="#clips"]').remove();
     $('[data-sec="clips"]').replaceChildren(...clips.map((x) => clip(x, `${views$(x.views)} · ${fDateS.format(new Date(x.createdAt))}`)));
     if (vods.length) { $('[data-vods-head]').hidden = false; $('[data-sec="vods"]').replaceChildren(el('div', { class: 'clip-grid' }, vods.map((x) => clip(x, `${hm(x.duration)} · ${fDateS.format(new Date(x.createdAt))}`)))); }
     $('#clips').hidden = false;

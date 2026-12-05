@@ -45,3 +45,11 @@ export class DiscordClient {
   deleteEvent(guildId, eventId) { return this.request('DELETE', `/guilds/${guildId}/scheduled-events/${eventId}`); }
   sendMessage(channelId, payload) { return this.request('POST', `/channels/${channelId}/messages`, payload); }
 }
+
+/** Member and online counts for a public invite. No bot token needed. */
+export async function fetchInviteCounts(code, fetch = globalThis.fetch) {
+  const res = await fetch(`${API}/invites/${encodeURIComponent(code)}?with_counts=true`, { signal: AbortSignal.timeout(10_000) });
+  if (!res.ok) throw new Error(`Discord invite lookup failed: ${res.status}`);
+  const d = await res.json();
+  return { members: d.approximate_member_count ?? null, online: d.approximate_presence_count ?? null, url: `https://discord.gg/${code}` };
+}

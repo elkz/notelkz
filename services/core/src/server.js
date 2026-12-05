@@ -10,6 +10,8 @@ const routes = {
   '/api/videos': { key: 'videos', maxAge: 300 },
   '/api/music': { key: 'music', maxAge: 20 },
   '/api/fame': { key: 'fame', maxAge: 120 },
+  '/api/youtube': { key: 'youtube', maxAge: 300 },
+  '/api/herd': { key: 'herd', maxAge: 120 },
 };
 
 export function createServer(cache, health, admin = null) {
@@ -29,6 +31,7 @@ export function createServer(cache, health, admin = null) {
     if (admin) {
       try {
         const r = await admin(req, url);
+        if (r?.raw) { res.writeHead(r.status, r.headers); return res.end(req.method === 'HEAD' ? undefined : r.raw); }
         if (r) return send(r.status, r.body, 0, r.headers);
       } catch (err) {
         return send(500, { error: 'Something went wrong' });

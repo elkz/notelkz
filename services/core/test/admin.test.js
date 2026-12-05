@@ -1,6 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
+import { mkdtemp, readdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { parseFeed } from '../src/youtube.js';
 import { createAdmin, cleanGame, cleanBacklog, cleanBreak, cookies, genre } from '../src/admin.js';
 
 const SITE = 'https://notelkz.net';
@@ -24,7 +28,7 @@ function fakeTwitch(login = 'elkz') {
 }
 
 const req = (method, path, { cookie = '', origin, body, type = 'application/json' } = {}) => {
-  const r = Readable.from(body === undefined ? [] : [Buffer.from(typeof body === 'string' ? body : JSON.stringify(body))]);
+  const r = Readable.from(body === undefined ? [] : [Buffer.isBuffer(body) ? body : Buffer.from(typeof body === 'string' ? body : JSON.stringify(body))]);
   r.method = method;
   r.headers = { cookie, ...(origin ? { origin } : {}), ...(body !== undefined ? { 'content-type': type } : {}) };
   return [r, new URL(path, SITE)];
@@ -149,4 +153,52 @@ test('admin: a sign-in survives a restart, and only a hash of the session id is 
   const later = createAdmin({ twitch, siteUrl: SITE, admins: ['elkz'], state, persist: async () => {}, now: () => Date.now() + 31 * 86_400_000 });
   assert.equal(Object.keys(state.sessions).length, 0);
   assert.equal((await later(...req('GET', '/api/admin/me', { cookie: `sid=${sid}` }))).status, 401);
+});
+
+test('admin: photos upload as JPEGs, show publicly, and can be captioned, reordered and removed', async () => {
+  const uploads = await mkdtemp(path.join(tmpdir(), 'notelkz-'));
+  const state = {};
+  const handle = createAdmin({ twitch, siteUrl: SITE, admins: ['elkz'], state, persist: async () => {}, uploads, fetch: fakeTwitch().fetch });
+  const cookie = (await signIn(handle)).headers['Set-Cookie'][1].split(';')[0];
+  const jpeg = (n) => Buffer.from([0xff, 0xd8, 0xff, 0xe0, n]);
+  const up = (body, q = 'set=setup&w=1600&h=900', type = 'image/jpeg', c = cookie) => handle(...req('POST', `/api/admin/photos?${q}`, { cookie: c, body, type, origin: SITE }));
+
+  assert.equal((await up(jpeg(1), undefined, 'image/jpeg', '')).status, 401, 'needs a session');
+  assert.equal((await up(Buffer.from('<svg/>'), undefined, 'image/svg+xml')).status, 415, 'only JPEG');
+  assert.equal((await up(Buffer.from('not a jpeg'))).status, 400, 'checks the bytes, not just the header');
+  assert.equal((await up(Buffer.alloc(1_000_001, 0xff))).status, 413);
+
+  const r = await up(jpeg(1));
+  assert.equal(r.status, 200);
+  const [a] = r.body.setup;
+  assert.match(a.file, /^[0-9a-f]{20}\.jpg$/);
+  assert.deepEqual([a.w, a.h, a.caption], [1600, 900, '']);
+  await up(jpeg(1)); // the same photo twice is kept once
+  await up(jpeg(2), 'set=gallery');
+  assert.equal(state.photos.setup.length, 1);
+  assert.equal((await readdir(uploads)).length, 2);
+
+  // served from our own address, cached for good; names can't escape the folder
+  const got = await handle(...req('GET', `/api/media/${a.file}`));
+  assert.deepEqual([got.status, got.headers['Content-Type'], got.raw], [200, 'image/jpeg', jpeg(1)]);
+  assert.equal((await handle(...req('GET', '/api/media/..%2Fstate.json'))).status, 404);
+  assert.equal((await handle(...req('GET', '/api/media/missing.jpg'))).status, 404);
+
+  // edit: move the setup photo into the gallery with a caption; unknown files are dropped
+  const g = state.photos.gallery[0];
+  const saved = await handle(...req('POST', '/api/admin/photos/save', { cookie, origin: SITE, body: { setup: [], gallery: [{ ...a, caption: '  The desk  ' }, g, { file: 'yt-abc.jpg' }] } }));
+  assert.deepEqual(saved.body.gallery.map((p) => [p.file, p.caption]), [[a.file, 'The desk'], [g.file, '']]);
+  assert.deepEqual((await handle(...req('GET', '/api/photos'))).body, state.photos);
+});
+
+test('admin: finished games are kept with the date they were finished', () => {
+  const b = cleanBacklog({ stream: [], all: [], done: [{ name: 'Hades', done: '2026-11-30' }, { name: 'Bad date', done: 'yesterday' }] });
+  assert.deepEqual(b.done, [{ name: 'Hades', done: '2026-11-30' }, { name: 'Bad date' }]);
+  assert.deepEqual(cleanBacklog({ stream: [], all: [] }).done, [], 'older saves without the list still work');
+});
+
+test('youtube: the feed becomes a list of videos', () => {
+  const xml = `<feed><entry><yt:videoId>niE6vtatBNM</yt:videoId><title>Ghost &amp; Yōtei</title><published>2025-10-18T22:41:47+00:00</published></entry>
+    <entry><yt:videoId>bad</yt:videoId><title>x</title></entry></feed>`;
+  assert.deepEqual(parseFeed(xml), [{ id: 'niE6vtatBNM', title: 'Ghost & Yōtei', published: '2025-10-18T22:41:47+00:00' }]);
 });
