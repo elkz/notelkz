@@ -1,4 +1,4 @@
-// Logged & Loaded game feed for the Game Tracker drawer: one list (by default your public "Stream games" list).
+// Logged & Loaded game feed for the Game Tracker drawer: one list (by default your public Backlog list).
 // Fetched server-side every few minutes; the last good copy is kept (in memory and on disk)
 // so the page still has games to show if the feed is briefly unreachable.
 // Only the fields the page uses are kept, and every link and image is checked
@@ -33,7 +33,7 @@ function game(item, linkHosts, i) {
   };
 }
 
-/** The list the site shows: the first name in the feed URL's ?lists= (e.g. stream-games). */
+/** The list the site shows: the first name in the feed URL's ?lists= (e.g. backlog). */
 export const listKey = (feedUrl) => (new URL(feedUrl).searchParams.get('lists') || '').split(',')[0].trim().toLowerCase();
 
 /** Reduce the feed to { profile, title, games, feedUpdatedAt } for the one list we show. */
