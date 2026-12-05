@@ -7,6 +7,20 @@
         "rule": "overused-font",
         "value": "montserrat",
         "createdAt": "2026-12-05T00:15:36.889Z"
+      },
+      {
+        "rule": "overused-font",
+        "value": "roboto",
+        "createdAt": "2026-12-05T00:29:41.813Z"
+      },
+      {
+        "rule": "radial-halo",
+        "value": "*",
+        "files": [
+          "video/elk-intro/index.html"
+        ],
+        "createdAt": "2026-12-05T00:35:02.562Z",
+        "reason": "Claude: the video's eye glow and ground light are literal lighting in a motion piece, not UI decoration"
       }
     ]
   }

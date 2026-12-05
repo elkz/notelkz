@@ -174,6 +174,9 @@
   const io = 'IntersectionObserver' in window && new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
   function reveal() { if (io) document.querySelectorAll('.ph, .about-text, .reel, .band > *, .herd-grid > *, [data-sec]').forEach((n) => n.classList.contains('in') || io.observe(n)); else document.querySelectorAll('.ph, .about-text, .reel, .band > *, .herd-grid > *, [data-sec]').forEach((n) => n.classList.add('in')); }
   reveal();
+  // The opening video holds on its poster frame for people who prefer less motion.
+  const intro = $('[data-intro]');
+  if (intro && matchMedia('(prefers-reduced-motion: reduce)').matches) { intro.removeAttribute('autoplay'); intro.pause(); }
   // The top bar floats over the opening art, then turns solid.
   const bar = () => $('.top').classList.toggle('solid', scrollY > 40);
   addEventListener('scroll', bar, { passive: true }); bar();

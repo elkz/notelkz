@@ -52,10 +52,9 @@ h1, h2, h3 { font-family: var(--big); font-weight: 800; line-height: .92; margin
 /* ---------- 1. the opening screen: the offline art, full bleed ---------- */
 .intro { position: relative; min-height: 100svh; display: grid; align-items: end; isolation: isolate; overflow: hidden; }
 .art { position: absolute; inset: 0; z-index: -2; }
-.art img { width: 100%; height: 100%; object-fit: cover; object-position: center 45%; animation: drift 30s ease-in-out infinite alternate; }
-@keyframes drift { to { transform: scale(1.07) translateY(-1%); } }
+.art video { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; display: block; }
 .intro::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, var(--bg) 0, rgb(13 13 15 / .75) 26%, transparent 60%), linear-gradient(to bottom, rgb(13 13 15 / .6), transparent 22%); }
-[data-state="live"] .art img { filter: blur(14px) brightness(.45); }
+[data-state="live"] .art video { filter: blur(14px) brightness(.45); }
 .intro-in { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 2.5rem; padding: 7rem var(--pad) clamp(3.5rem, 9vh, 6rem); }
 [data-state="live"] .intro-in { grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr); align-self: center; }
 .player { aspect-ratio: 16 / 9; background: #000; box-shadow: 0 0 0 2px var(--orange), 0 40px 80px -20px #000; }
@@ -209,7 +208,7 @@ h1 { font-size: clamp(3.6rem, 9vw, 8.5rem); }
   /* phones: the art sits above the text instead of under it */
   .intro { display: block; min-height: 0; }
   .art { position: relative; inset: auto; aspect-ratio: 4 / 3; margin-top: 3.5rem; }
-  .art img { object-position: center 55%; }
+  .art video { object-position: center 40%; }
   .intro::after { background: linear-gradient(to bottom, rgb(13 13 15 / .7), transparent 15%, transparent 35%, var(--bg) 58%); }
   .intro-in { padding: 0 var(--pad) 5rem; margin-top: -2.5rem; }
 }
@@ -222,7 +221,7 @@ h1 { font-size: clamp(3.6rem, 9vw, 8.5rem); }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .art img, .cue span { animation: none; }
+  .cue span { animation: none; }
   *, *::before, *::after { transition: none !important; }
   .js .ph, .js .about-text, .js .reel, .js .band > *, .js .herd-grid > *, .js [data-sec] { opacity: 1; translate: 0 0; }
 }

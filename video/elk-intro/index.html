@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en" data-resolution="landscape">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      /* elkz text-logo loop: the name slams in over an orange slash, the handle types out, it all breaks away. 5 s, empty frame to empty frame. */
+      @font-face { font-family: 'Saira Condensed'; src: url('assets/fonts/saira-condensed-800.ttf') format('truetype'); font-weight: 800; }
+      @font-face { font-family: 'Roboto Mono'; src: url('assets/fonts/roboto-mono.ttf') format('truetype'); font-weight: 100 700; }
+      :root { --ground: #0d0d0f; --orange: #f0701a; --text: #efede8; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--ground); }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; }
+
+      /* knitted charcoal, as on the site */
+      #ground { position: absolute; inset: 0; background: repeating-conic-gradient(#17171b 0 25%, #121215 0 50%) 0 0 / 8px 8px; }
+
+      /* the logo block sits a little above centre, clear of the page text bottom-left */
+      #logo { position: absolute; left: 0; right: 0; top: 230px; height: 520px; }
+      #slash {
+        position: absolute; left: 50%; top: 150px; width: 1160px; height: 190px; margin-left: -580px;
+        background: var(--orange); transform-origin: 0% 50%;
+      }
+      #name {
+        position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: center; gap: 6px;
+        font: 800 400px/1 'Saira Condensed', sans-serif; color: var(--text); letter-spacing: .01em;
+      }
+      #name span { display: inline-block; }
+      #sub {
+        position: absolute; left: 0; right: 0; top: 440px; text-align: center;
+        font: 700 42px/1 'Roboto Mono', monospace; letter-spacing: .3em; color: var(--text); text-transform: uppercase;
+      }
+      #sub span { color: var(--orange); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="5" data-width="1920" data-height="1080">
+      <div id="ground" class="clip" data-start="0" data-duration="5" data-track-index="0"></div>
+      <div id="logo" class="clip" data-start="0" data-duration="5" data-track-index="1">
+        <div id="slash"></div>
+        <div id="name"><span>E</span><span>L</span><span class="k">K</span><span>Z</span></div>
+        <p id="sub">elkz on Twitch <span>·</span> UK</p>
+      </div>
+    </div>
+    <script>
+      // Start (and end) state: nothing on screen but the knit ground.
+      gsap.set("#slash", { scaleX: 0, skewX: -18 });
+      gsap.set("#name span", { yPercent: -60, opacity: 0, scale: 1.5, skewX: -12 });
+      gsap.set("#sub", { clipPath: "inset(0 100% 0 0)" });
+
+      const tl = gsap.timeline({ paused: true });
+
+      // 0.2–0.9 s: the letters slam down one after another.
+      tl.to("#name span", { yPercent: 0, opacity: 1, scale: 1, skewX: 0, duration: 0.45, ease: "expo.out", stagger: 0.09 }, 0.2);
+      // Each hit nudges the frame.
+      [0.27, 0.36, 0.45, 0.54].forEach((t, i) => {
+        tl.to("#logo", { y: 10 - i * 2, duration: 0.04, ease: "none" }, t).to("#logo", { y: 0, duration: 0.12, ease: "power2.out" }, t + 0.04);
+      });
+
+      // 0.7–1.0 s: the orange slash cuts in behind.
+      tl.to("#slash", { scaleX: 1, duration: 0.35, ease: "power4.out" }, 0.7);
+
+      // 1.1–1.9 s: the handle types out.
+      tl.to("#sub", { clipPath: "inset(0 0% 0 0)", duration: 0.8, ease: "steps(19)" }, 1.1);
+
+      // 1.9–3.7 s: hold, with a slow drift so it never sits dead still.
+      tl.to("#name", { x: -14, duration: 1.8, ease: "sine.inOut" }, 1.9)
+        .to("#slash", { x: 14, duration: 1.8, ease: "sine.inOut" }, 1.9);
+
+      // 3.7–4.6 s: it breaks away: handle wipes, letters fly down, slash pulls out to the right.
+      tl.to("#sub", { clipPath: "inset(0 0 0 100%)", duration: 0.3, ease: "power2.in" }, 3.7)
+        .to("#name span", { yPercent: 70, opacity: 0, skewX: 12, duration: 0.35, ease: "power3.in", stagger: 0.06 }, 3.8)
+        .set("#slash", { transformOrigin: "100% 50%" }, 4.0)
+        .to("#slash", { scaleX: 0, duration: 0.3, ease: "power3.in" }, 4.0)
+        // Reset the offsets while nothing is visible, so frame 5.0 matches frame 0.
+        .set("#name", { x: 0 }, 4.7)
+        .set("#slash", { x: 0, transformOrigin: "0% 50%" }, 4.7)
+        .set("#name span", { yPercent: -60, scale: 1.5, skewX: -12 }, 4.7)
+        .set("#sub", { clipPath: "inset(0 100% 0 0)" }, 4.7)
+        .to({}, { duration: 0.3 }, 4.7);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
