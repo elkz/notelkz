@@ -165,6 +165,7 @@ h1 { font-size: clamp(3.6rem, 9vw, 8.5rem); }
 .projects .card { padding: clamp(1.75rem, 3vw, 2.5rem); }
 .projects .card h3 { font-size: clamp(2.2rem, 4vw, 3.2rem); }
 .projects .card p { max-width: 46rem; font-size: 1.05rem; }
+.projects .card .soon { flex: none; display: inline-flex; align-items: center; min-height: 48px; padding: 0 1.1rem; border: 1px dashed var(--line); color: var(--soft); font: 700 .78rem/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; }
 .card, .fame { padding: 1.75rem; background: var(--panel); box-shadow: var(--lift); }
 .card { display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; }
 .card h3, .fame h3 { font-size: 2.2rem; }
