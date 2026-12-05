@@ -180,6 +180,25 @@
     setInterval(() => { if (document.hidden) return; imgs[n].classList.remove('on'); n = (n + 1) % imgs.length; imgs[n].classList.add('on'); }, 5000);
   }
 
+  /* Blurred YouTube loop behind the wordmark, played from 0:10 and sent back there when it ends.
+     Skipped for reduced motion: the clip stills show instead. Talks to the player over postMessage, so no YouTube script loads. */
+  function bgVideo() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const id = 'uV0NuIjvbVE', yt = 'https://www.youtube-nocookie.com', start = 10;
+    const f = el('iframe', { src: `${yt}/embed/${id}?autoplay=1&mute=1&controls=0&start=${start}&playsinline=1&rel=0&disablekb=1&iv_load_policy=3&enablejsapi=1&origin=${location.origin}`, title: 'Background video', tabindex: '-1', allow: 'autoplay', class: 'bg-video' });
+    const send = (msg) => f.contentWindow && f.contentWindow.postMessage(JSON.stringify(msg), yt);
+    f.addEventListener('load', () => send({ event: 'listening', id: 1 }));
+    addEventListener('message', (e) => {
+      if (e.source !== f.contentWindow || e.origin !== yt) return;
+      let d; try { d = JSON.parse(e.data); } catch { return; }
+      const s = d.info && d.info.playerState;
+      if (s === 1) f.classList.add('on');
+      if (s === 0) { send({ event: 'command', func: 'seekTo', args: [start, true] }); send({ event: 'command', func: 'playVideo', args: [] }); }
+    });
+    $('.art').append(f);
+  }
+  bgVideo();
+
   /* Sections ease in as they scroll into view. Without JS (or with reduced motion) everything just shows. */
   document.documentElement.classList.add('js');
   const io = 'IntersectionObserver' in window && new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
