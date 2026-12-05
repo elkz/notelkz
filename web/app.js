@@ -164,19 +164,27 @@
     $('[data-sec="clips"]').replaceChildren(...clips.map((x) => clip(x, `${views$(x.views)} · ${fDateS.format(new Date(x.createdAt))}`)));
     if (vods.length) { $('[data-vods-head]').hidden = false; $('[data-sec="vods"]').replaceChildren(el('div', { class: 'clip-grid' }, vods.map((x) => clip(x, `${hm(x.duration)} · ${fDateS.format(new Date(x.createdAt))}`)))); }
     $('#clips').hidden = false;
+    montage(clips.filter((x) => tw(x.thumbnail)).map((x) => x.thumbnail));
     // The about screen's photo column: the three most-watched clip stills.
     $('[data-reel]').replaceChildren(...clips.filter((x) => tw(x.thumbnail)).slice(0, 3).map((x) => el('img', { src: x.thumbnail, alt: '', width: '480', height: '270', loading: 'lazy' })));
     reveal();
   });
+
+  /* Opening screen: clip stills crossfade behind the wordmark every 5 s (one still, no cycling, for reduced motion). */
+  function montage(srcs) {
+    const M = $('[data-montage]');
+    const imgs = srcs.slice(0, 6).map((src, i) => el('img', { src, alt: '', width: '480', height: '272', class: i ? '' : 'on' }));
+    M.replaceChildren(...imgs);
+    if (imgs.length < 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let n = 0;
+    setInterval(() => { if (document.hidden) return; imgs[n].classList.remove('on'); n = (n + 1) % imgs.length; imgs[n].classList.add('on'); }, 5000);
+  }
 
   /* Sections ease in as they scroll into view. Without JS (or with reduced motion) everything just shows. */
   document.documentElement.classList.add('js');
   const io = 'IntersectionObserver' in window && new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
   function reveal() { if (io) document.querySelectorAll('.ph, .about-text, .reel, .band > *, .herd-grid > *, [data-sec]').forEach((n) => n.classList.contains('in') || io.observe(n)); else document.querySelectorAll('.ph, .about-text, .reel, .band > *, .herd-grid > *, [data-sec]').forEach((n) => n.classList.add('in')); }
   reveal();
-  // The opening video holds on its poster frame for people who prefer less motion.
-  const intro = $('[data-intro]');
-  if (intro && matchMedia('(prefers-reduced-motion: reduce)').matches) { intro.removeAttribute('autoplay'); intro.pause(); }
   // The top bar floats over the opening art, then turns solid.
   const bar = () => $('.top').classList.toggle('solid', scrollY > 40);
   addEventListener('scroll', bar, { passive: true }); bar();
