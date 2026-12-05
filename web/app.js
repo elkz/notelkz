@@ -99,9 +99,10 @@
   // Live: swap the offline art for the Twitch player (muted, so it can autoplay). Built once per live session.
   function screen(live) {
     const F = $('[data-frame]'), on = !!F.querySelector('iframe');
+    $('[data-top-watch]').textContent = live ? 'Watch live now' : 'Watch the stream';
     if (live === on) return;
-    if (!live) return F.replaceChildren(el('img', { src: '/img/offline.jpg', width: '1920', height: '1080', alt: 'elkz offline screen: the elk logo on a navy elk-face illustration' }));
-    F.replaceChildren(el('iframe', { src: `https://player.twitch.tv/?channel=elkz&parent=${location.hostname}&muted=true`, title: 'elkz live on Twitch', allowfullscreen: '' }));
+    F.hidden = !live;
+    F.replaceChildren(live ? el('iframe', { src: `https://player.twitch.tv/?channel=elkz&parent=${location.hostname}&muted=true`, title: 'elkz live on Twitch', allowfullscreen: '' }) : '');
   }
   function countdown(target) {
     const C = $('[data-count]'); C.hidden = false;
@@ -163,7 +164,19 @@
     $('[data-sec="clips"]').replaceChildren(...clips.map((x) => clip(x, `${views$(x.views)} · ${fDateS.format(new Date(x.createdAt))}`)));
     if (vods.length) { $('[data-vods-head]').hidden = false; $('[data-sec="vods"]').replaceChildren(el('div', { class: 'clip-grid' }, vods.map((x) => clip(x, `${hm(x.duration)} · ${fDateS.format(new Date(x.createdAt))}`)))); }
     $('#clips').hidden = false;
+    // The about screen's photo column: the three most-watched clip stills.
+    $('[data-reel]').replaceChildren(...clips.filter((x) => tw(x.thumbnail)).slice(0, 3).map((x) => el('img', { src: x.thumbnail, alt: '', width: '480', height: '270', loading: 'lazy' })));
+    reveal();
   });
+
+  /* Sections ease in as they scroll into view. Without JS (or with reduced motion) everything just shows. */
+  document.documentElement.classList.add('js');
+  const io = 'IntersectionObserver' in window && new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+  function reveal() { if (io) document.querySelectorAll('.ph, .about-text, .reel, .band > *, .herd-grid > *, [data-sec]').forEach((n) => n.classList.contains('in') || io.observe(n)); else document.querySelectorAll('.ph, .about-text, .reel, .band > *, .herd-grid > *, [data-sec]').forEach((n) => n.classList.add('in')); }
+  reveal();
+  // The top bar floats over the opening art, then turns solid.
+  const bar = () => $('.top').classList.toggle('solid', scrollY > 40);
+  addEventListener('scroll', bar, { passive: true }); bar();
 
   load();
   setInterval(() => { if (!document.hidden && !demo) load(); }, 60000);

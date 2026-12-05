@@ -35,7 +35,7 @@ A chill variety gamer (horror, racing, story games; relaxed, chatty streams) who
 
 - Name: notelkz (site and handles), elkz on Twitch. Avatar at web/img/avatar-96.* and avatar-300.png; offline art at web/img/offline.jpg.
 - P22 Underground (P22UNDERGROUND.TTF in the repo) is a commercial font and must not be served on the site.
-- Look: black, gritty charcoal panels and wide-spaced capitals in the style of twitch.tv/timthetatman (style only: none of his logos or art), lit by the elkz antler orange (#f0701a), never neon yellow. Section headers are panels with an orange icon square. The elkz offline art and elk avatar stay. No giant wordmark.
+- Look: full-screen moments in the style of timthetatman.com (style only: none of his logos or art). Black and knit charcoal, elkz antler orange (#f0701a), never neon yellow; square corners; diagonal cuts between sections; huge Saira Condensed capitals with Roboto Mono for everything else. Opens on the full-bleed elkz offline art (or the live player). No giant standalone wordmark.
 - Voice: Matt's own Twitch bio, first person, casual, British English ("full-time idiot, part-time streamer"). The Discord community is "the herd".
 
 ## Evidence on Hand
