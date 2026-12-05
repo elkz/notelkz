@@ -189,9 +189,15 @@
   const clip = (x, meta) => el('a', { class: 'clip', href: tw(x.url) || 'https://twitch.tv/elkz', rel: 'noopener' },
     el('span', { class: 'print' }, tw(x.thumbnail) ? el('img', { src: x.thumbnail, alt: '', loading: 'lazy', width: '480', height: '270' }) : null),
     el('b', { text: x.title || 'Untitled clip' }), el('small', { text: meta }));
-  /* Clips and past broadcasts play in place: a click swaps the thumbnail for Twitch's player (one at a time). Ctrl/middle-click still opens Twitch. */
+  /* Clips and past broadcasts play in place: a click swaps the thumbnail for Twitch's player, and the card
+     grows to the full width of the grid (animated where the browser can). One at a time; Close shrinks it back.
+     Ctrl/middle-click still opens Twitch. */
   let playing = null;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const morph = (fn) => (document.startViewTransition && !calm.matches ? document.startViewTransition(fn).finished : Promise.resolve(fn()));
+  const stop = () => { if (!playing) return; const { a, box } = playing; playing = null; return morph(() => box.replaceWith(a)).then(() => a.focus({ preventScroll: true })); };
   document.addEventListener('click', (e) => {
+    if (e.target.closest('.clip-close')) return stop();
     const a = e.target.closest('a.clip');
     if (!a || e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const m = a.href.match(/twitch\.tv\/(?:\w+\/clip\/|videos\/)([\w-]+)/);
@@ -200,10 +206,13 @@
     const host = location.hostname, src = a.href.includes('/clip/')
       ? `https://clips.twitch.tv/embed?clip=${m[1]}&parent=${host}&autoplay=true`
       : `https://player.twitch.tv/?video=v${m[1]}&parent=${host}&autoplay=true`;
-    if (playing) playing.box.replaceWith(playing.a);
-    const box = el('div', { class: 'clip' }, el('div', { class: 'print playing' }, el('iframe', { src, title: a.querySelector('b').textContent, allow: 'autoplay; fullscreen', allowfullscreen: '' })), ...[...a.children].slice(1).map((n) => n.cloneNode(true)));
-    a.replaceWith(box);
+    const box = el('div', { class: 'clip clip--playing' }, el('div', { class: 'print playing' }, el('iframe', { src, title: a.querySelector('b').textContent, allow: 'autoplay; fullscreen', allowfullscreen: '' })),
+      el('div', { class: 'clip-row' }, el('div', {}, ...[...a.children].slice(1).map((n) => n.cloneNode(true))), el('span', { class: 'clip-btns' }, el('a', { class: 'clip-close', href: a.href, target: '_blank', rel: 'noopener', text: 'Watch on Twitch' }), el('button', { type: 'button', class: 'clip-close', text: 'Close' }))));
+    box.style.viewTransitionName = a.style.viewTransitionName;
+    const prev = playing;
     playing = { a, box };
+    morph(() => { if (prev) prev.box.replaceWith(prev.a); a.replaceWith(box); })
+      .then(() => box.scrollIntoView({ block: 'center', behavior: calm.matches ? 'auto' : 'smooth' }));
   });
 
   Promise.allSettled([get('/api/clips'), get('/api/videos')]).then(([c, v]) => {
@@ -213,6 +222,8 @@
     $('[data-sec="clips"]').replaceChildren(...clips.map((x) => clip(x, `${views$(x.views)} · ${fDateS.format(new Date(x.createdAt))}`)));
     if (vods.length) { $('[data-vods-head]').hidden = false; $('[data-sec="vods"]').replaceChildren(el('div', { class: 'clip-grid' }, vods.map((x) => clip(x, `${hm(x.duration)} · ${fDateS.format(new Date(x.createdAt))}`)))); }
     $('#clips').hidden = false;
+    // Each card gets a name so the browser can animate it into its new place when one grows.
+    document.querySelectorAll('a.clip').forEach((c, i) => (c.style.viewTransitionName = `clip-${i}`));
     montage(clips.filter((x) => tw(x.thumbnail)).map((x) => x.thumbnail));
     // The about screen's photo column: the three most-watched clip stills.
     $('[data-reel]').replaceChildren(...clips.filter((x) => tw(x.thumbnail)).slice(0, 3).map((x) => el('img', { src: x.thumbnail, alt: '', width: '480', height: '270', loading: 'lazy' })));
