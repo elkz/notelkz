@@ -15,13 +15,13 @@ deploy/              nginx config, systemd unit, update script
 ## How it works
 
 - The page asks `/api/status`, `/api/schedule` and `/api/music` every minute. The core service polls Twitch (live status every minute, schedule every 10 minutes) and Spotify (every 30 seconds) and keeps the results in memory, so visitors never hit those APIs directly and no keys reach the browser.
-- **Backlog** comes from `web/data/backlog.json`: `stream` is what's coming up on stream, in order (big numbered covers), and `all` is the whole backlog (folded away, with search and genre filters). One game per line; only `name` is required. For a cover, find the game on igdb.com, right-click its cover image, copy the image address and paste it as `cover`.
+- **Backlog**: `stream` (what's coming up on stream, shown as big numbered covers) and `all` (the whole backlog, folded away with search and genre filters). Edit both on **notelkz.net/admin**. Until the first save there, the site shows the starter list in `web/data/backlog.json`.
 - **Page layout:** the stream status leads; below it the page scrolls through Top clips (your most-viewed Twitch clips, plus past broadcasts if you keep VODs), Schedule, Community (Zero Lives Left and the Wall of Fame), Setup and Game Tracker. The clips section hides itself when there are none.
 - **Wall of Fame** shows your StreamElements all-time and monthly top tipper, top cheerer and top sub gifter, refreshed every 5 minutes. Set `STREAMELEMENTS_CHANNEL_ID` and `STREAMELEMENTS_JWT` in `.env`; without them the section falls back to `web/data/fame.json`.
 - **Now playing** comes from Spotify (free account is fine). Set it up once with the steps in `.env.example`.
 - The page picks its state by itself: **live**, **next stream** (countdown), **nothing scheduled**, or **holiday**.
-- **Holiday** (on a break) turns on when your Twitch schedule is in vacation mode, or with the break switch on the server:
-  `sudo /var/www/notelkz/deploy/break.sh 2026-12-28 "Optional message"` (the date shows a countdown; leave it out if you don't know). `sudo /var/www/notelkz/deploy/break.sh off` goes back to normal. The page notices within a minute.
+- **On a break** turns on when your Twitch schedule is in vacation mode, or with the switch on **notelkz.net/admin** (optional return date, which shows a countdown, and message).
+- **notelkz.net/admin**: sign in with Twitch (only the accounts in `ADMIN_LOGINS`, by default your channel) to edit the backlog and the break switch. Changes show on the site within a minute. Saved in the service's state file, not in git.
 - Optional: with Discord settings in `.env`, the service also mirrors your Twitch schedule into Discord events and posts new clips to a channel (see `services/core/.env.example`).
 
 ## Editing

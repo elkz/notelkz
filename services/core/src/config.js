@@ -14,6 +14,11 @@ export const config = {
     login: (env.TWITCH_LOGIN || 'elkz').toLowerCase(),
   },
 
+  // The /admin page: the site's own address (Twitch sends you back to <SITE_URL>/api/auth/callback)
+  // and which Twitch logins may sign in. Defaults to just the channel owner.
+  siteUrl: (env.SITE_URL || 'https://notelkz.net').replace(/\/$/, ''),
+  admins: (env.ADMIN_LOGINS || env.TWITCH_LOGIN || 'elkz').toLowerCase().split(',').map((s) => s.trim()).filter(Boolean),
+
   // Spotify now playing. Get the refresh token once with: node --env-file=.env scripts/spotify-auth.js
   spotify: {
     clientId: env.SPOTIFY_CLIENT_ID || '',

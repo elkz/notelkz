@@ -5,7 +5,7 @@
   const L = 'en-GB';
   const fTime = new Intl.DateTimeFormat(L, { hour: '2-digit', minute: '2-digit' });
 
-  /* ---------- data: manual override file, then the core service (/api), then demo ---------- */
+  /* ---------- data: the core service (/api; the break switch is set on /admin), then demo ---------- */
   const demo = new URLSearchParams(location.search).get('demo');
   const get = (u) => fetch(u, { cache: 'no-store', signal: AbortSignal.timeout(6000) }).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
   const at = (d, h, m = 0) => { const x = new Date(); x.setDate(x.getDate() + d); x.setHours(h, m, 0, 0); return x.toISOString(); };
@@ -22,7 +22,7 @@
 
   async function load() {
     if (demo) { ({ status, schedule, override } = DEMO); music({ configured: true, nowPlaying: true, track: 'Midnight City', artist: 'M83' }); return render(); }
-    const [o, s, sc, mu] = await Promise.allSettled([get('/data/status.json'), get('/api/status'), get('/api/schedule'), get('/api/music')]);
+    const [o, s, sc, mu] = await Promise.allSettled([get('/api/break'), get('/api/status'), get('/api/schedule'), get('/api/music')]);
     if (mu.status === 'fulfilled') music(mu.value);
     if (o.status === 'fulfilled') override = o.value;
     if (s.status === 'fulfilled') status = s.value;
@@ -111,7 +111,7 @@
   }
 
   /* ---------- sections ---------- */
-  // The backlog lives in web/data/backlog.json: 'stream' (what's coming up on stream) and 'all' (everything).
+  // The backlog is edited on /admin: 'stream' (what's coming up on stream) and 'all' (everything).
   let BACKLOG = null;
   let SETUP = [], FAME = null;
   const https = (u, prefix = 'https://') => (typeof u === 'string' && u.startsWith(prefix) ? u : null);
@@ -146,7 +146,8 @@
   };
   const show = (k) => $(`[data-sec="${k}"]`).replaceChildren(views[k]() || '');
 
-  get('/data/backlog.json').then((d) => (BACKLOG = d)).catch(() => (BACKLOG = {})).then(() => show('games'));
+  // Saved from /admin; until the first save, the starter file in web/data.
+  get('/api/backlog').catch(() => get('/data/backlog.json')).then((d) => (BACKLOG = d)).catch(() => (BACKLOG = {})).then(() => show('games'));
   get('/data/setup.json').then((d) => (SETUP = d.sections || [])).catch(() => {}).then(() => show('setup'));
   // StreamElements via the core service; the hand-edited file only when that isn't set up.
   get('/api/fame').then((d) => (d.configured ? d : Promise.reject())).catch(() => get('/data/fame.json')).then((d) => (FAME = d)).catch(() => {}).then(() => show('fame'));

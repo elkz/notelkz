@@ -9,6 +9,7 @@ import { loadState, saveState } from './state.js';
 import { TwitchClient } from './twitch.js';
 import { DiscordClient } from './discord.js';
 import { createServer } from './server.js';
+import { createAdmin } from './admin.js';
 import { planEventSync, applyEventPlan, planLiveTransition, planClipPosts, clipMessage } from './sync.js';
 import { EventStatus } from './discord.js';
 import { SpotifyClient } from './spotify.js';
@@ -127,6 +128,7 @@ function every(name, ms, job) {
 
 /* ---------- start ---------- */
 
+const admin = createAdmin({ twitch, siteUrl: config.siteUrl, admins: config.admins, state, persist });
 const server = createServer(cache, () => ({
   ok: Object.keys(lastError).length === 0,
   twitch: twitchEnabled(),
@@ -134,7 +136,7 @@ const server = createServer(cache, () => ({
   user: user?.login ?? null,
   lastRun,
   lastError,
-}));
+}), admin);
 server.listen(config.port, config.host, () => log.info(`API listening on http://${config.host}:${config.port}`));
 
 if (config.spotify.clientId && config.spotify.clientSecret && config.spotify.refreshToken) {

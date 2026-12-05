@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0d0d0f">
+<title>Admin · notelkz</title>
+<link rel="icon" href="/img/avatar-96.png">
+<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/admin/admin.css">
+<script src="/admin/admin.js" defer></script>
+</head>
+<body class="admin">
+<header class="a-top">
+  <a class="mark" href="/"><img src="/img/avatar-96.webp" width="36" height="36" alt=""><span>elkz</span></a>
+  <span class="a-tag">Admin</span>
+  <span class="a-who" data-who hidden></span>
+  <button class="a-link" type="button" data-signout hidden>Sign out</button>
+</header>
+
+<main class="a-main">
+  <p class="a-loading" data-view="loading">Checking who you are…</p>
+
+  <section class="a-signin" data-view="signin" hidden>
+    <h1>Sign in</h1>
+    <p>Sign in with your Twitch account to change your backlog and set a stream break.</p>
+    <p class="a-error" data-error hidden></p>
+    <a class="btn" href="/api/auth/login"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0 1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714z"/></svg><span>Sign in with Twitch</span></a>
+  </section>
+
+  <div class="a-app" data-view="app" hidden>
+    <section class="a-card" aria-labelledby="break-h">
+      <h2 id="break-h">Stream break</h2>
+      <p class="a-now" data-break-now></p>
+      <form class="a-break" data-break>
+        <label class="a-switch"><input type="checkbox" name="on"><span>I'm on a break</span></label>
+        <div class="a-fields">
+          <label>Back on <small>(optional, shows a countdown)</small><input type="date" name="until"></label>
+          <label>Message <small>(optional)</small><input type="text" name="message" maxlength="280" placeholder="No streams for a little while…"></label>
+        </div>
+        <button class="btn" type="submit">Save</button>
+      </form>
+    </section>
+
+    <section class="a-card" aria-labelledby="games-h">
+      <h2 id="games-h">Backlog</h2>
+      <p class="a-hint">Search for a game, then add it to what's up next on stream or to the whole backlog. Changes save straight away.</p>
+      <label class="a-search">Add a game<input type="search" data-q placeholder="Type a game's name" autocomplete="off"></label>
+      <ul class="a-results" data-results aria-live="polite"></ul>
+
+      <h3>Up next on stream <small data-n="stream"></small></h3>
+      <p class="a-hint">In the order they show on the site. Use the arrows to reorder.</p>
+      <ol class="a-list" data-list="stream"></ol>
+
+      <h3>Whole backlog <small data-n="all"></small></h3>
+      <label class="a-search a-search--small">Find in your backlog<input type="search" data-filter placeholder="Filter by name" autocomplete="off"></label>
+      <ol class="a-list" data-list="all"></ol>
+    </section>
+  </div>
+</main>
+
+<div class="a-toast" data-toast role="status" aria-live="polite" hidden></div>
+</body>
+</html>
