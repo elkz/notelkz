@@ -51,7 +51,11 @@ h1, h2, h3 { font-family: var(--big); font-weight: 800; line-height: .92; margin
 
 /* ---------- 1. the opening screen: the offline art, full bleed ---------- */
 .intro { position: relative; min-height: 100svh; display: grid; align-items: end; isolation: isolate; overflow: hidden; }
-.art { position: absolute; inset: 0; z-index: -2; overflow: hidden; }
+.art { position: absolute; inset: 0; z-index: -2; overflow: hidden; container-type: size; }
+/* blurred YouTube loop over the stills: sized to cover the box like object-fit, oversized so the blur has no soft edge and YouTube's chrome sits off-screen */
+.bg-video { position: absolute; left: 50%; top: 50%; width: max(100cqw, 177.78cqh); height: max(100cqh, 56.25cqw); translate: -50% -50%; scale: 1.25; border: 0; pointer-events: none; filter: blur(6px) saturate(1.1) brightness(.5); opacity: 0; transition: opacity 1.2s ease; }
+.bg-video.on { opacity: 1; }
+[data-state="live"] .bg-video { display: none; }
 .montage, .montage img { position: absolute; inset: 0; }
 /* clip stills crossfade behind the wordmark, darkened and softened so the type stays on top */
 .montage img { width: 100%; height: 100%; object-fit: cover; opacity: 0; filter: blur(2px) saturate(1.1) brightness(.5); transform: scale(1.04); transition: opacity 1.4s ease, transform 7s linear; }
