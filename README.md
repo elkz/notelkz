@@ -21,7 +21,13 @@ deploy/              nginx config, systemd unit, update script
 - **Now playing** comes from Spotify (free account is fine). Set it up once with the steps in `.env.example`.
 - The page picks its state by itself: **live**, **next stream** (countdown), **nothing scheduled**, or **holiday**.
 - **On a break** turns on when your Twitch schedule is in vacation mode, or with the switch on **notelkz.net/admin** (optional return date, which shows a countdown, and message).
-- **notelkz.net/admin**: sign in with Twitch (only the accounts in `ADMIN_LOGINS`, by default your channel) to edit the backlog and the break switch. Changes show on the site within a minute. Saved in the service's state file, not in git.
+- **notelkz.net/admin**: sign in with Twitch (anyone can sign in from the footer; only the accounts in `ADMIN_LOGINS`, by default your channel, get the admin page) to edit the backlog, finished games, photos and the break switch. Changes show on the site within a minute. Saved in the service's state file, not in git.
+- **Photos**: upload setup photos and photography on /admin. They're shrunk in the browser, saved next to the state file (`/var/lib/notelkz/uploads`) and served at `/api/media/`. Back that folder up with the state file.
+- **Finished games**: press Finished on /admin; the site shows this year's, newest first.
+- **Live**: when you're live, the top of the page becomes your stream with Twitch chat beside it (phones get the player only).
+- **On YouTube**: your latest uploads, from the channel's public feed (`YOUTUBE_CHANNEL_ID`). Thumbnails are saved and served by the service.
+- **Discord count**: members and online now under Join the Discord, from the public invite (`DISCORD_INVITE`).
+- **Sharing**: links to the site show `web/img/share.jpg` as the preview.
 - Optional: with Discord settings in `.env`, the service also mirrors your Twitch schedule into Discord events and posts new clips to a channel (see `services/core/.env.example`).
 
 ## Editing

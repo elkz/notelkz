@@ -24,7 +24,7 @@
 
   <section class="a-signin" data-view="signin" hidden>
     <h1>Sign in</h1>
-    <p>Sign in with your Twitch account to change your backlog and set a stream break.</p>
+    <p>Sign in with your Twitch account to change your backlog, photos and stream break.</p>
     <p class="a-error" data-error hidden></p>
     <a class="btn" href="/api/auth/login"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0 1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714z"/></svg><span>Sign in with Twitch</span></a>
   </section>
@@ -56,6 +56,21 @@
       <h3>Whole backlog <small data-n="all"></small></h3>
       <label class="a-search a-search--small">Find in your backlog<input type="search" data-filter placeholder="Filter by name" autocomplete="off"></label>
       <ol class="a-list" data-list="all"></ol>
+
+      <h3>Finished <small data-n="done"></small></h3>
+      <p class="a-hint">Press Finished on a game above and it moves here. The site shows this year's, newest first.</p>
+      <ol class="a-list" data-list="done"></ol>
+    </section>
+
+    <section class="a-card" aria-labelledby="photos-h">
+      <h2 id="photos-h">Photos</h2>
+      <p class="a-hint">Photos are shrunk to 1920 pixels on the long side before they upload. Captions save when you click away.</p>
+      <h3>Setup <small data-pn="setup"></small></h3>
+      <label class="a-upload">Add setup photos<input type="file" accept="image/*" multiple data-upload="setup"></label>
+      <ol class="a-photos" data-photos="setup"></ol>
+      <h3>Photography <small data-pn="gallery"></small></h3>
+      <label class="a-upload">Add photos<input type="file" accept="image/*" multiple data-upload="gallery"></label>
+      <ol class="a-photos" data-photos="gallery"></ol>
     </section>
   </div>
 </main>

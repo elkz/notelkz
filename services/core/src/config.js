@@ -33,7 +33,12 @@ export const config = {
     currency: env.STREAMELEMENTS_CURRENCY || 'GBP',
   },
 
+  // Latest uploads, from the channel's public feed.
+  youtube: { channelId: env.YOUTUBE_CHANNEL_ID ?? 'UCGpdgySWzXgoryjnJDWgO8g' },
+
   discord: {
+    // The public invite on the site; its member and online counts show under Join the Discord.
+    invite: env.DISCORD_INVITE ?? 'aqCenkZgBp',
     token: env.DISCORD_BOT_TOKEN || '',
     guildId: env.DISCORD_GUILD_ID || '',
     // A text channel ID or a thread ID — both accept messages the same way.
@@ -54,6 +59,8 @@ export const config = {
     videos: num(env.POLL_VIDEOS_SECONDS, 1800) * 1000,
     music: num(env.POLL_MUSIC_SECONDS, 30) * 1000,
     fame: num(env.POLL_FAME_SECONDS, 300) * 1000,
+    youtube: num(env.POLL_YOUTUBE_SECONDS, 1800) * 1000,
+    herd: num(env.POLL_HERD_SECONDS, 300) * 1000,
   },
 };
 

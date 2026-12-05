@@ -74,6 +74,16 @@
 .a-toast { position: fixed; left: 50%; bottom: 1.5rem; z-index: 30; translate: -50% 0; display: flex; align-items: center; gap: 1rem; max-width: calc(100% - 2rem); padding: .75rem .75rem .75rem 1.1rem; background: var(--text); color: var(--bg); box-shadow: var(--lift); font-weight: 500; }
 .a-toast button { min-height: 40px; padding: 0 .9rem; border: 0; background: var(--bg); color: var(--text); font: 700 .78rem/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; cursor: pointer; }
 
+/* photos */
+.a-upload { display: inline-flex !important; align-items: center; min-height: 48px; margin-bottom: 1rem; padding: 0 1.1rem; border: 1px dashed var(--orange); color: var(--orange); cursor: pointer; }
+.a-upload:hover, .a-upload:focus-within { background: rgb(240 112 26 / .12); }
+.a-upload input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.a-photos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 1rem; }
+.a-photos li:not(.a-empty) { display: grid; gap: .5rem; padding: .5rem; background: var(--bg); }
+.a-photos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--panel-2); }
+.a-photos input[type="text"] { min-height: 44px; padding: .5rem .7rem; font-size: .9rem; }
+.a-photos .a-acts { justify-content: flex-start; padding: 0 !important; width: auto !important; }
+
 @media (max-width: 600px) {
   .a-who { display: none; }
   .a-top .a-link { margin-left: auto; }

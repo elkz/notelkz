@@ -14,9 +14,15 @@ import { planEventSync, applyEventPlan, planLiveTransition, planClipPosts, clipM
 import { EventStatus } from './discord.js';
 import { SpotifyClient } from './spotify.js';
 import { fetchFame } from './streamelements.js';
+import { fetchYouTube, fetchThumb } from './youtube.js';
+import { fetchInviteCounts } from './discord.js';
+import { access, writeFile, mkdir } from 'node:fs/promises';
+import path from 'node:path';
 
 const twitchUrl = `https://www.twitch.tv/${config.twitch.login}`;
-const cache = { status: null, schedule: null, clips: null, videos: null, music: null, fame: null };
+const cache = { status: null, schedule: null, clips: null, videos: null, music: null, fame: null, youtube: null, herd: null };
+// Photos uploaded from /admin and saved YouTube thumbnails live next to the state file (the service can't write to web/).
+const uploads = path.join(path.dirname(config.stateFile), 'uploads');
 const lastRun = {};
 const lastError = {};
 const state = await loadState(config.stateFile);
@@ -128,7 +134,27 @@ function every(name, ms, job) {
 
 /* ---------- start ---------- */
 
-const admin = createAdmin({ twitch, siteUrl: config.siteUrl, admins: config.admins, state, persist });
+const admin = createAdmin({ twitch, siteUrl: config.siteUrl, admins: config.admins, state, persist, uploads });
+
+if (config.youtube.channelId) {
+  every('youtube', config.intervals.youtube, async () => {
+    const videos = await fetchYouTube(config.youtube.channelId);
+    // Thumbnails are saved and served from our own address, so the site's image rules don't need YouTube added.
+    await mkdir(uploads, { recursive: true });
+    for (const v of videos) {
+      const file = path.join(uploads, `yt-${v.id}.jpg`);
+      try {
+        if (!(await access(file).then(() => true, () => false))) await writeFile(file, await fetchThumb(v.id));
+        v.thumbnail = `/api/media/yt-${v.id}.jpg`;
+      } catch (err) { log.warn('YouTube thumbnail skipped:', err); }
+    }
+    cache.youtube = { videos, channel: `https://www.youtube.com/channel/${config.youtube.channelId}`, updatedAt: new Date().toISOString() };
+  });
+} else cache.youtube = { videos: [] };
+
+if (config.discord.invite) {
+  every('herd', config.intervals.herd, async () => { cache.herd = { ...(await fetchInviteCounts(config.discord.invite)), updatedAt: new Date().toISOString() }; });
+} else cache.herd = { members: null, online: null };
 const server = createServer(cache, () => ({
   ok: Object.keys(lastError).length === 0,
   twitch: twitchEnabled(),

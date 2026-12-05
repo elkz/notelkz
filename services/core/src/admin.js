@@ -2,9 +2,13 @@
 // then edit the backlog and the "on a break" switch, and search IGDB for games to add.
 // Everything is kept in the state file, since the service can't write to the website folder.
 import { randomBytes, timingSafeEqual, createHash } from 'node:crypto';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import path from 'node:path';
 
 const DAY = 86_400_000;
 const IGDB_IMG = 'https://images.igdb.com/igdb/image/upload/';
+const FILE = /^[\w-]{1,64}\.jpg$/; // uploaded photos and saved YouTube thumbnails
+const int = (v, lo, hi) => (Number.isInteger(v) && v >= lo && v <= hi ? v : null);
 
 export const cookies = (header = '') => Object.fromEntries(header.split(';').map((c) => c.trim().split('=')).filter(([k, v]) => k && v).map(([k, v]) => [k, decodeURIComponent(v)]));
 const same = (a, b) => typeof a === 'string' && typeof b === 'string' && a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
@@ -23,14 +27,23 @@ export function cleanGame(g) {
   if (Number.isInteger(g.year) && g.year >= 1950 && g.year <= 2100) out.year = g.year;
   const genres = Array.isArray(g.genres) ? g.genres.map((x) => str(x, 40)).filter(Boolean).slice(0, 3) : [];
   if (genres.length) out.genres = genres;
+  if (typeof g.done === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(g.done)) out.done = g.done;
   return out;
 }
 
 export function cleanBacklog(body) {
   const list = (k) => (Array.isArray(body?.[k]) ? body[k].slice(0, 1000).map(cleanGame).filter(Boolean) : null);
-  const stream = list('stream'), all = list('all');
-  if (!stream || !all) throw Object.assign(new Error('Send { stream: [...], all: [...] }'), { status: 400 });
-  return { stream, all, updatedAt: new Date().toISOString() };
+  const stream = list('stream'), all = list('all'), done = body?.done === undefined ? [] : list('done');
+  if (!stream || !all || !done) throw Object.assign(new Error('Send { stream: [...], all: [...], done: [...] }'), { status: 400 });
+  return { stream, all, done, updatedAt: new Date().toISOString() };
+}
+
+/** Photos from the admin page: only files already uploaded, in any order, with a caption. */
+export function cleanPhotos(body, known) {
+  const list = (k) => (Array.isArray(body?.[k]) ? body[k] : []).slice(0, 200)
+    .filter((p) => typeof p?.file === 'string' && known.has(p.file))
+    .map((p) => ({ file: p.file, w: int(p.w, 1, 10000), h: int(p.h, 1, 10000), caption: str(p.caption, 200) }));
+  return { setup: list('setup'), gallery: list('gallery') };
 }
 
 export function cleanBreak(body) {
@@ -38,7 +51,8 @@ export function cleanBreak(body) {
   return body?.on ? { mode: 'holiday', holiday: { until, message: str(body.message, 280) } } : { mode: 'auto' };
 }
 
-export function createAdmin({ twitch, siteUrl, admins, state, persist, fetch = globalThis.fetch, now = Date.now }) {
+export function createAdmin({ twitch, siteUrl, admins, state, persist, uploads = null, fetch = globalThis.fetch, now = Date.now }) {
+  state.photos ||= { setup: [], gallery: [] };
   // Sessions are kept in the state file so a restart (every update.sh) doesn't sign you out.
   // Only a hash of each session id is stored, so the file alone can't be used to sign in.
   state.sessions ||= {};
@@ -90,12 +104,14 @@ export function createAdmin({ twitch, siteUrl, admins, state, persist, fetch = g
     })).filter(Boolean);
   }
 
-  const readJson = (req) => new Promise((resolve, reject) => {
+  const readBody = (req, max) => new Promise((resolve, reject) => {
     let size = 0; const parts = [];
-    req.on('data', (c) => { size += c.length; if (size > 512_000) { reject(Object.assign(new Error('Too big'), { status: 413 })); req.destroy(); } else parts.push(c); });
-    req.on('end', () => { try { resolve(JSON.parse(Buffer.concat(parts).toString('utf8'))); } catch { reject(Object.assign(new Error('Not JSON'), { status: 400 })); } });
+    req.on('data', (c) => { size += c.length; if (size > max) { reject(Object.assign(new Error('Too big'), { status: 413 })); req.destroy(); } else parts.push(c); });
+    req.on('end', () => resolve(Buffer.concat(parts)));
     req.on('error', reject);
   });
+  const readJson = async (req) => { try { return JSON.parse((await readBody(req, 512_000)).toString('utf8')); } catch (err) { throw err.status ? err : Object.assign(new Error('Not JSON'), { status: 400 }); } };
+  const known = () => new Set([...state.photos.setup, ...state.photos.gallery].map((p) => p.file));
 
   /** Returns a response { status, body?, headers? }, or null if the path isn't ours. */
   return async function handle(req, url) {
@@ -105,6 +121,15 @@ export function createAdmin({ twitch, siteUrl, admins, state, persist, fetch = g
     // Public: what the homepage shows.
     if (p === '/api/backlog' && get) return state.backlog ? { status: 200, body: state.backlog } : { status: 404, body: { error: 'No backlog saved yet' } };
     if (p === '/api/break' && get) return { status: 200, body: state.override || { mode: 'auto' } };
+    if (p === '/api/photos' && get) return { status: 200, body: state.photos };
+    if (p.startsWith('/api/media/') && get) {
+      const name = p.slice('/api/media/'.length);
+      if (!uploads || !FILE.test(name)) return { status: 404, body: { error: 'Not found' } };
+      try {
+        // Names are content hashes (or a video id), so a file never changes: cache it for a year.
+        return { status: 200, raw: await readFile(path.join(uploads, name)), headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' } };
+      } catch { return { status: 404, body: { error: 'Not found' } }; }
+    }
 
     if (p === '/api/auth/login' && get) {
       if (!twitch) return { status: 503, body: { error: 'Twitch is not configured' } };
@@ -137,7 +162,9 @@ export function createAdmin({ twitch, siteUrl, admins, state, persist, fetch = g
     if (!get) {
       const origin = req.headers.origin;
       if (origin && origin !== siteUrl) return { status: 403, body: { error: 'Wrong origin' } };
-      if (!/^application\/json\b/.test(req.headers['content-type'] || '')) return { status: 415, body: { error: 'Send JSON' } };
+      // Photo uploads are the one place that takes raw JPEG bytes; like JSON, a cross-site form can't send that type.
+      const type = p === '/api/admin/photos' ? /^image\/jpeg\b/ : /^application\/json\b/;
+      if (!type.test(req.headers['content-type'] || '')) return { status: 415, body: { error: p === '/api/admin/photos' ? 'Send a JPEG' : 'Send JSON' } };
     }
     if (p === '/api/auth/logout' && req.method === 'POST') {
       const sid = cookies(req.headers.cookie).sid;
@@ -156,6 +183,25 @@ export function createAdmin({ twitch, siteUrl, admins, state, persist, fetch = g
         state.backlog = cleanBacklog(await readJson(req));
         await persist();
         return { status: 200, body: state.backlog };
+      }
+      if (p === '/api/admin/photos' && req.method === 'POST') {
+        if (!uploads) return { status: 503, body: { error: 'Uploads are not set up' } };
+        const set = url.searchParams.get('set') === 'gallery' ? 'gallery' : 'setup';
+        // The admin page shrinks photos before sending, so they fit under nginx's 1 MB request limit.
+        const img = await readBody(req, 1_000_000);
+        if (img.length < 4 || img[0] !== 0xff || img[1] !== 0xd8 || img[2] !== 0xff) return { status: 400, body: { error: 'That isn\u2019t a JPEG' } };
+        const file = `${createHash('sha256').update(img).digest('hex').slice(0, 20)}.jpg`;
+        await mkdir(uploads, { recursive: true });
+        await writeFile(path.join(uploads, file), img);
+        // shortcut: removed photos stay on disk (they're small and keep Undo working); clean the folder by hand if it ever matters.
+        if (!known().has(file)) state.photos[set].push({ file, w: int(Number(url.searchParams.get('w')), 1, 10000), h: int(Number(url.searchParams.get('h')), 1, 10000), caption: '' });
+        await persist();
+        return { status: 200, body: state.photos };
+      }
+      if (p === '/api/admin/photos/save' && req.method === 'POST') {
+        state.photos = cleanPhotos(await readJson(req), known());
+        await persist();
+        return { status: 200, body: state.photos };
       }
       if (p === '/api/admin/break' && req.method === 'POST') {
         state.override = cleanBreak(await readJson(req));
