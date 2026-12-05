@@ -81,7 +81,7 @@ h1 span { display: block; margin-top: .45rem; font: 700 .78rem/1.2 var(--head); 
 
 /* ---------- sections: panel headers (orange icon square, small spaced line over a big spaced title) ---------- */
 .sec { padding: clamp(2rem, 4vw, 3rem) 0; border-top: 1px solid var(--line); }
-.ph { display: grid; grid-template-columns: auto auto; grid-template-areas: "i p" "i h"; justify-content: start; align-items: center; column-gap: 1.1rem; margin-bottom: 1.6rem; padding: .9rem 1.6rem .9rem .9rem; background: var(--grit), var(--panel); border-radius: 0; box-shadow: var(--lift); border-bottom: 3px solid var(--orange); }
+.ph { display: grid; grid-template-columns: auto auto; grid-template-areas: "i p" "i h"; justify-content: start; align-items: center; column-gap: 1.1rem; margin-bottom: 1.6rem; padding: .9rem 1.6rem .9rem .9rem; background: var(--grit), var(--panel); box-shadow: var(--lift); border-bottom: 3px solid var(--orange); }
 .ico { grid-area: i; display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border-radius: 0; background: var(--orange); color: var(--bg); }
 .ico svg { width: 1.6rem; height: 1.6rem; }
 .ph h2 { grid-area: h; font-size: clamp(1.35rem, 2.2vw, 1.8rem); letter-spacing: .14em; text-transform: uppercase; }
