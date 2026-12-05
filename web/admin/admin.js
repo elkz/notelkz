@@ -35,6 +35,7 @@
     if (error) history.replaceState(null, '', '/admin/');
     try {
       const me = await api('/api/admin/me');
+      if (!me.admin) throw Object.assign(new Error(), { status: 403 });
       $('[data-who]').textContent = `Signed in as ${me.login}`;
       $('[data-who]').hidden = $('[data-signout]').hidden = false;
       view('app');
@@ -42,7 +43,7 @@
       loadGames();
     } catch (err) {
       view('signin');
-      const msg = ERRORS[error] || (err.status === 401 ? '' : 'The site’s service isn’t answering right now. Try again in a minute.');
+      const msg = ERRORS[err.status === 403 ? 'not-allowed' : error] || (err.status === 401 ? '' :'The site’s service isn’t answering right now. Try again in a minute.');
       $('[data-error]').textContent = msg;
       $('[data-error]').hidden = !msg;
     }

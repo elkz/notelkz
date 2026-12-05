@@ -54,14 +54,18 @@ test('admin: signing in with Twitch as the channel owner gives a session cookie'
   const sid = cookies(r.headers['Set-Cookie'][1].split(';')[0]).sid;
   assert.ok(sid && sid.length > 30);
   const me = await handle(...req('GET', '/api/admin/me', { cookie: `sid=${sid}` }));
-  assert.deepEqual(me, { status: 200, body: { login: 'elkz' } });
+  assert.deepEqual(me, { status: 200, body: { login: 'elkz', admin: true } });
   assert.ok(calls.some((c) => c.url.endsWith('/oauth2/revoke')), 'the user token is thrown away after the lookup');
   assert.equal(calls.find((c) => c.url.endsWith('/oauth2/token')).opts.body.get('redirect_uri'), 'https://notelkz.net/api/auth/callback');
 });
 
-test('admin: anyone else is turned away, and a forged or bad sign-in fails', async () => {
+test('admin: anyone can sign in but only admins can edit; a forged or bad sign-in fails', async () => {
   const { handle } = setup('someone_else');
-  assert.equal((await signIn(handle)).headers.Location, '/admin/?error=not-allowed');
+  const r = await signIn(handle);
+  assert.equal(r.headers.Location, '/');
+  const cookie = r.headers['Set-Cookie'][1].split(';')[0];
+  assert.deepEqual((await handle(...req('GET', '/api/admin/me', { cookie }))).body, { login: 'someone_else', admin: false });
+  assert.equal((await handle(...req('POST', '/api/admin/break', { cookie, body: '{"on":true}', origin: SITE }))).status, 403);
   const ok = setup('elkz');
   assert.equal((await signIn(ok.handle, 'bad')).headers.Location, '/admin/?error=failed');
   // state from another browser (no matching cookie) is rejected before Twitch is even asked
@@ -78,10 +82,11 @@ test('admin: edits need a session, JSON, and our own origin', async () => {
   assert.equal((await handle(...req('POST', '/api/admin/backlog', { cookie, body, origin: 'https://evil.example' }))).status, 403);
   assert.equal((await handle(...req('POST', '/api/admin/backlog', { cookie, body, type: 'text/plain' }))).status, 415);
   assert.equal((await handle(...req('POST', '/api/admin/backlog', { cookie, body: '{nope' }))).status, 400);
+  const before = saved();
   const r = await handle(...req('POST', '/api/admin/backlog', { cookie, body, origin: SITE }));
   assert.equal(r.status, 200);
   assert.deepEqual(state.backlog.stream, [{ name: 'Hades II' }]);
-  assert.equal(saved(), 1);
+  assert.equal(saved(), before + 1);
   // the public route now serves it
   assert.deepEqual((await handle(...req('GET', '/api/backlog'))).body.stream, [{ name: 'Hades II' }]);
   // signing out ends the session
@@ -130,4 +135,18 @@ test('admin: the HTTP server lets POSTs and cookies through for admin routes onl
     assert.equal((await fetch(`${base}/api/status`, { method: 'POST' })).status, 405);
     assert.deepEqual(await (await fetch(`${base}/api/status`)).json(), { live: false });
   } finally { server.close(); }
+});
+
+test('admin: a sign-in survives a restart, and only a hash of the session id is stored', async () => {
+  const { handle, state } = setup('elkz');
+  const sid = cookies((await signIn(handle)).headers['Set-Cookie'][1].split(';')[0]).sid;
+  assert.equal(Object.keys(state.sessions).length, 1);
+  assert.ok(!JSON.stringify(state).includes(sid), 'the raw session id is not in the state file');
+  // "restart": a new handler over the same saved state
+  const again = createAdmin({ twitch, siteUrl: SITE, admins: ['elkz'], state, persist: async () => {}, fetch: fakeTwitch().fetch });
+  assert.deepEqual((await again(...req('GET', '/api/admin/me', { cookie: `sid=${sid}` }))).body, { login: 'elkz', admin: true });
+  // expired sessions are dropped on start
+  const later = createAdmin({ twitch, siteUrl: SITE, admins: ['elkz'], state, persist: async () => {}, now: () => Date.now() + 31 * 86_400_000 });
+  assert.equal(Object.keys(state.sessions).length, 0);
+  assert.equal((await later(...req('GET', '/api/admin/me', { cookie: `sid=${sid}` }))).status, 401);
 });

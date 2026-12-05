@@ -1,7 +1,7 @@
-// The /admin page's back end: sign in with Twitch (only the logins in ADMIN_LOGINS get in),
+// Sign in with Twitch (anyone can; only the logins in ADMIN_LOGINS get the /admin page),
 // then edit the backlog and the "on a break" switch, and search IGDB for games to add.
 // Everything is kept in the state file, since the service can't write to the website folder.
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { randomBytes, timingSafeEqual, createHash } from 'node:crypto';
 
 const DAY = 86_400_000;
 const IGDB_IMG = 'https://images.igdb.com/igdb/image/upload/';
@@ -39,17 +39,20 @@ export function cleanBreak(body) {
 }
 
 export function createAdmin({ twitch, siteUrl, admins, state, persist, fetch = globalThis.fetch, now = Date.now }) {
-  // shortcut: sessions live in memory, so a service restart (every update.sh) signs you out; persist them if that gets annoying.
-  const sessions = new Map();
+  // Sessions are kept in the state file so a restart (every update.sh) doesn't sign you out.
+  // Only a hash of each session id is stored, so the file alone can't be used to sign in.
+  state.sessions ||= {};
+  const hash = (sid) => createHash('sha256').update(sid).digest('base64url');
+  for (const [k, v] of Object.entries(state.sessions)) if (!(v?.expires > now())) delete state.sessions[k];
   const redirectUri = `${siteUrl}/api/auth/callback`;
   const secure = siteUrl.startsWith('https:') ? '; Secure' : '';
   const cookie = (name, value, maxAge, path = '/') => `${name}=${value}; Path=${path}; HttpOnly${secure}; SameSite=Lax; Max-Age=${maxAge}`;
 
   const who = (req) => {
     const sid = cookies(req.headers.cookie).sid;
-    const s = sid && sessions.get(sid);
+    const s = sid && state.sessions[hash(sid)];
     if (!s) return null;
-    if (s.expires < now()) { sessions.delete(sid); return null; }
+    if (s.expires < now()) { delete state.sessions[hash(sid)]; return null; }
     return s.login;
   };
 
@@ -115,10 +118,15 @@ export function createAdmin({ twitch, siteUrl, admins, state, persist, fetch = g
       if (!twitch || !same(url.searchParams.get('state'), cookies(req.headers.cookie).st) || !url.searchParams.get('code')) return back('failed');
       let login;
       try { login = await signIn(url.searchParams.get('code')); } catch { return back('failed'); }
-      if (!admins.includes(login)) return back('not-allowed');
+      if (!login) return back('failed');
       const sid = randomBytes(32).toString('base64url');
-      sessions.set(sid, { login, expires: now() + 30 * DAY });
+      state.sessions[hash(sid)] = { login, expires: now() + 30 * DAY };
+      // Anyone can sign in, so cap what's kept: drop the sessions closest to expiring first.
+      const all = Object.entries(state.sessions);
+      if (all.length > 500) all.sort((a, b) => a[1].expires - b[1].expires).slice(0, all.length - 500).forEach(([k]) => delete state.sessions[k]);
+      await persist();
       const r = back('');
+      if (!admins.includes(login)) r.headers.Location = '/';
       r.headers['Set-Cookie'] = [r.headers['Set-Cookie'], cookie('sid', sid, 30 * 86_400)];
       return r;
     }
@@ -132,13 +140,15 @@ export function createAdmin({ twitch, siteUrl, admins, state, persist, fetch = g
       if (!/^application\/json\b/.test(req.headers['content-type'] || '')) return { status: 415, body: { error: 'Send JSON' } };
     }
     if (p === '/api/auth/logout' && req.method === 'POST') {
-      sessions.delete(cookies(req.headers.cookie).sid);
+      const sid = cookies(req.headers.cookie).sid;
+      if (sid && state.sessions[hash(sid)]) { delete state.sessions[hash(sid)]; await persist(); }
       return { status: 200, body: { ok: true }, headers: { 'Set-Cookie': cookie('sid', '', 0) } };
     }
 
     const login = who(req);
-    if (p === '/api/admin/me' && get) return login ? { status: 200, body: { login } } : { status: 401, body: { error: 'Not signed in' } };
+    if (p === '/api/admin/me' && get) return login ? { status: 200, body: { login, admin: admins.includes(login) } } : { status: 401, body: { error: 'Not signed in' } };
     if (!login) return { status: 401, body: { error: 'Not signed in' } };
+    if (!admins.includes(login)) return { status: 403, body: { error: 'Only elkz can change the site' } };
 
     try {
       if (p === '/api/admin/games' && get) return { status: 200, body: { games: await searchGames(url.searchParams.get('q')) } };

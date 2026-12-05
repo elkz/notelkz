@@ -238,6 +238,9 @@ h1 { font-size: clamp(3.6rem, 9vw, 8.5rem); }
 .np span { color: #1ed760; font-weight: 700; }
 .np b { color: var(--text); font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .note { margin: 0; }
+.acct { display: flex; align-items: center; gap: .25rem 1rem; flex-wrap: wrap; margin: 0; }
+.acct a, .acct button { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-decoration: underline; text-decoration-color: var(--orange); text-underline-offset: .25em; cursor: pointer; }
+.acct a:hover, .acct button:hover { color: var(--orange); }
 
 /* ---------- scroll reveal (only when the script runs) ---------- */
 .js .ph, .js .about-text, .js .reel, .js .band > *, .js .herd-grid > *, .js .projects > *, .js [data-sec] { opacity: 0; translate: 0 28px; transition: opacity .7s ease, translate .7s cubic-bezier(.2, .7, .2, 1); }

@@ -271,6 +271,13 @@
   load();
   setInterval(() => { if (!document.hidden && !demo) load(); }, 60000);
 
+  /* Footer: "Sign in with Twitch", or who you are, Sign out, and Admin for elkz. */
+  if (!demo) get('/api/admin/me').then((me) => {
+    const out = el('button', { type: 'button', text: 'Sign out' });
+    out.addEventListener('click', () => fetch('/api/auth/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).finally(() => location.reload()));
+    $('[data-acct]').replaceChildren(el('span', { text: `Signed in as ${me.login}` }), me.admin ? el('a', { href: '/admin/', text: 'Admin' }) : null, out);
+  }).catch(() => {});
+
   /* A soft orange torch follows the mouse over the dark page. Mouse and trackpad only; off for reduced motion. */
   if (matchMedia('(hover: hover) and (pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const spot = document.body.appendChild(el('div', { class: 'spot', 'aria-hidden': 'true' }));
