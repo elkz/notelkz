@@ -44,6 +44,7 @@
   /* ---------- states ---------- */
   let timer = 0;
   const fShort = new Intl.DateTimeFormat(L, { weekday: 'short', day: 'numeric', month: 'short' });
+  const fBack = new Intl.DateTimeFormat(L, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
   const until = (target) => {
     const m = Math.round((target - Date.now()) / 6e4);
     if (m <= 0) return 'Starting now';
@@ -75,7 +76,7 @@
 
     if (state === 'holiday') {
       const back = manualHoliday ? (override.holiday?.until ? new Date(`${override.holiday.until}T12:00:00`) : null) : new Date(schedule.vacation.end);
-      T.textContent = back ? `Back ${fShort.format(back)}` : 'Back soon';
+      T.textContent = back ? `Back ${fBack.format(back)}` : 'Back soon';
       P.textContent = override.holiday?.message || 'No streams for a little while. Follow on Twitch and you will hear the moment I am back.';
       if (back) countdown(back);
     } else if (state === 'live') {

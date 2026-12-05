@@ -37,15 +37,17 @@ h1, h2, h3 { font-family: var(--big); font-weight: 800; line-height: .92; margin
 .skip:focus { top: 1rem; }
 
 /* ---------- top bar: floats over the opening art, goes solid once scrolled ---------- */
-.top { position: fixed; inset: 0 0 auto; z-index: 10; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem; padding: 1rem var(--pad); transition: background-color .3s ease, padding .3s ease; }
+/* name and Watch sit together on the left, so the nav gets the whole right side */
+.top { position: fixed; inset: 0 0 auto; z-index: 10; display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 1rem; padding: 1rem var(--pad); transition: background-color .3s ease, padding .3s ease; }
 .top.solid { background: rgb(13 13 15 / .94); backdrop-filter: blur(8px); padding-block: .6rem; box-shadow: 0 1px 0 var(--line); }
 .mark { justify-self: start; display: flex; align-items: center; min-height: 44px; gap: .6rem; font: 800 1.6rem/1 var(--big); text-transform: uppercase; letter-spacing: .06em; text-decoration: none; }
 .mark img { border-radius: 50%; border: 2px solid var(--orange); }
 .watch { display: inline-flex; align-items: center; gap: .5rem; font: 700 .78rem/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; text-decoration: none; color: var(--orange); min-height: 44px; min-width: 44px; justify-content: center; padding: .5rem .25rem; }
 .watch svg { width: 1.1rem; height: 1.1rem; }
 .watch:hover { color: var(--orange-hi); }
+@media (min-width: 1001px) { .watch { margin-left: .5rem; padding-left: 1.25rem; border-left: 1px solid rgb(239 237 232 / .2); } }
 [data-state="live"] .watch { color: #ff5c6f; }
-.jump { justify-self: end; display: flex; flex-wrap: wrap; gap: .1rem; }
+.jump { justify-self: end; display: flex; flex-wrap: nowrap; gap: .1rem; margin-right: -.6rem; }
 .jump a { font: 500 .8rem/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; text-decoration: none; color: var(--soft); padding: .55rem .6rem; }
 .jump a:hover { color: var(--orange); }
 

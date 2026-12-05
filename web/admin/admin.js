@@ -50,7 +50,7 @@
   $('[data-signout]').addEventListener('click', async () => { await api('/api/auth/logout', {}).catch(() => {}); location.reload(); });
 
   /* ---------- stream break ---------- */
-  const fLong = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  const fLong = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
   const form = $('[data-break]');
   function showBreak(b) {
     const on = b.mode === 'holiday';
