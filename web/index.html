@@ -4,86 +4,92 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>notelkz</title>
-<meta name="description" content="elkz: chill variety streams from the UK on Twitch. Horror, racing and story games, plus the next show, clips, setup and Zero Lives Left.">
-<link rel="preload" href="/fonts/big-shoulders-display.ttf" as="font" type="font/ttf" crossorigin>
+<meta name="description" content="Hey, I'm Matt (elkz): full-time idiot, part-time streamer on Twitch. Next stream, best clips, the herd, my setup and the never ending backlog.">
+<link rel="preload" href="/fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/inter.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="/app.css">
 <link rel="icon" href="/img/avatar-96.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta name="theme-color" content="#131216">
+<meta name="theme-color" content="#0b1030">
 <meta property="og:title" content="notelkz">
 <meta property="og:description" content="elkz on Twitch: next stream, schedule, setup and socials.">
-<meta property="og:image" content="https://notelkz.net/img/avatar-96.png">
+<meta property="og:image" content="https://notelkz.net/img/offline.jpg">
 <link rel="canonical" href="https://notelkz.net/">
 </head>
 <body data-state="loading">
 <a class="skip" href="#schedule">Skip to the schedule</a>
 <header class="top">
-  <a class="mark" href="/"><img src="/img/avatar-96.webp" width="32" height="32" alt="">notelkz</a>
+  <a class="mark" href="/"><img src="/img/avatar-96.webp" width="36" height="36" alt="">elkz</a>
   <nav class="jump" aria-label="Sections">
-    <a href="#schedule">Schedule</a><a href="#clips">Clips</a><a href="#community">Community</a><a href="#setup">Setup</a><a href="#games">Games</a>
+    <a href="#schedule">schedule</a><a href="#clips">clips</a><a href="#herd">the herd</a><a href="#setup">setup</a><a href="#backlog">backlog</a>
   </nav>
 </header>
 
 <main>
-  <section class="bill" aria-labelledby="name">
-    <p class="snipe" data-snipe hidden></p>
-    <h1 class="name" id="name"><span class="slab" aria-hidden="true"></span><span class="ink">elkz</span></h1>
-    <p class="billing">UK Twitch streamer. Chill variety gaming: horror, racing and story games.</p>
-    <div class="row">
-      <div class="date" aria-live="polite">
+  <section class="hero" aria-labelledby="hi">
+    <div class="screen">
+      <div class="frame" data-frame><img src="/img/offline.jpg" width="1920" height="1080" alt="elkz offline screen: the elk logo on a navy elk-face illustration"></div>
+      <p class="chip" data-chip>offline</p>
+    </div>
+    <div class="intro">
+      <div class="who"><img class="face" src="/img/avatar-300.png" width="300" height="300" alt="">
+      <h1 id="hi">Hey, I'm Matt.<span>elkz on Twitch</span></h1></div>
+      <p class="bio">I'm a full-time idiot, part-time streamer. I play a bit of everything, so nobody knows what I'll be playing next, myself included. I stream whenever life allows.</p>
+      <div class="next" aria-live="polite">
+        <p class="label" data-label>next stream</p>
         <p class="when" data-title>Checking Twitch…</p>
-        <p class="what" data-text>Getting the next date.</p>
+        <p class="what" data-text></p>
         <p class="in" data-count hidden></p>
       </div>
-      <div class="tickets">
-        <a class="ticket" href="https://twitch.tv/elkz" rel="noopener" data-watch><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg><span data-watch-label>Follow on Twitch</span></a>
-        <a class="ticket ticket--alt" href="https://dsc.gg/notelkz" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg><span>Join the Discord</span></a>
+      <div class="actions">
+        <a class="btn" href="https://twitch.tv/elkz" rel="noopener" data-watch><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg><span data-watch-label>Follow on Twitch</span></a>
+        <a class="btn btn--line" href="https://dsc.gg/notelkz" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg><span>Join the herd</span></a>
       </div>
     </div>
   </section>
 
-  <section class="blk" id="schedule">
-    <h2>Schedule</h2>
-    <div class="body" data-sec="schedule"></div>
+  <section class="sec" id="schedule" aria-labelledby="schedule-h">
+    <header class="ph"><h2 id="schedule-h">schedule</h2><p>when I'm on</p></header>
+    <div data-sec="schedule"></div>
   </section>
 
-  <section class="blk" id="clips" hidden>
-    <h2>Top clips</h2>
-    <div class="body">
-      <div class="clip-grid" data-sec="clips"></div>
-      <h3 data-vods-head hidden>Past broadcasts</h3>
-      <div data-sec="vods"></div>
-    </div>
+  <section class="sec" id="clips" aria-labelledby="clips-h" hidden>
+    <header class="ph"><h2 id="clips-h">clips</h2><p>best bits</p></header>
+    <div class="clip-grid" data-sec="clips"></div>
+    <h3 class="sub" data-vods-head hidden>past broadcasts</h3>
+    <div data-sec="vods"></div>
   </section>
 
-  <section class="blk" id="community">
-    <h2>Community</h2>
-    <div class="body">
-      <article class="zll">
-        <h3>Zero Lives Left <span>[zLL]</span></h3>
-        <p>A UK &amp; EU 21+ gaming community for WARDOGS, Battlefield 6 and more, with members worldwide.</p>
-        <p>I built its website and Discord bot: events synced both ways with Discord, a forum, racing leagues with live F1 telemetry, and ranks and medals earned by playing.</p>
-        <a class="ticket ticket--alt" href="https://zerolivesleft.net" rel="noopener"><span>Visit zerolivesleft.net</span></a>
+  <section class="sec" id="herd" aria-labelledby="herd-h">
+    <header class="ph"><h2 id="herd-h">the herd</h2><p>discord, zLL and legends</p></header>
+    <div class="cards">
+      <article class="card">
+        <h3>notelkz Discord</h3>
+        <p>Where the schedule goes up first, clips get shared and the chat carries on when I'm offline.</p>
+        <a class="btn btn--line" href="https://dsc.gg/notelkz" rel="noopener">Join the herd</a>
       </article>
-      <h3>Wall of Fame</h3>
-      <div data-sec="fame"></div>
+      <article class="card">
+        <h3>Zero Lives Left <span>[zLL]</span></h3>
+        <p>A UK &amp; EU 21+ gaming community for WARDOGS, Battlefield 6 and more. I built its website and Discord bot: synced events, a forum, racing leagues with live F1 telemetry, and ranks and medals.</p>
+        <a class="btn btn--line" href="https://zerolivesleft.net" rel="noopener">Visit zerolivesleft.net</a>
+      </article>
     </div>
+    <h3 class="sub">wall of fame</h3>
+    <div data-sec="fame"></div>
   </section>
 
-  <section class="blk" id="setup">
-    <h2>Setup</h2>
-    <div class="body" data-sec="setup"></div>
+  <section class="sec" id="setup" aria-labelledby="setup-h">
+    <header class="ph"><h2 id="setup-h">setup</h2><p>what I use</p></header>
+    <div data-sec="setup"></div>
   </section>
 
-  <section class="blk" id="games">
-    <h2>Playing</h2>
-    <div class="body" data-sec="games"></div>
+  <section class="sec" id="backlog" aria-labelledby="backlog-h">
+    <header class="ph"><h2 id="backlog-h">backlog</h2><p>the never ending one</p></header>
+    <div data-sec="games"></div>
   </section>
 </main>
 
 <footer class="foot">
-  <p class="also">Find me on</p>
   <nav class="socials" aria-label="Socials">
       <a href="https://bsky.app/profile/notelkz.net" rel="me noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5.202 2.857C7.954 4.922 10.913 9.11 12 11.358c1.087-2.247 4.046-6.436 6.798-8.501C20.783 1.366 24 .213 24 3.883c0 .732-.42 6.156-.667 7.037-.856 3.061-3.978 3.842-6.755 3.37 4.854.826 6.089 3.562 3.422 6.299-5.065 5.196-7.28-1.304-7.847-2.97-.104-.305-.152-.448-.153-.327 0-.121-.05.022-.153.327-.568 1.666-2.782 8.166-7.847 2.97-2.667-2.737-1.432-5.473 3.422-6.3-2.777.473-5.899-.308-6.755-3.369C.42 10.04 0 4.615 0 3.883c0-3.67 3.217-2.517 5.202-1.026"/></svg>Bluesky</a>
       <a href="https://www.youtube.com/@notelkz" rel="me noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>YouTube</a>

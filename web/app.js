@@ -1,4 +1,4 @@
-// notelkz.net: live status, schedule, clips, community, setup and games. Data comes from /api (the core service) and /data/*.json.
+// notelkz.net: live status, schedule, clips, the herd, setup and backlog. Data comes from /api (the core service) and /data/*.json.
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
   const el = (t, p = {}, ...k) => { const n = document.createElement(t); for (const [a, v] of Object.entries(p)) a === 'text' ? (n.textContent = v) : a === 'class' ? (n.className = v) : n.setAttribute(a, v); n.append(...k.flat(Infinity).filter((x) => x != null && x !== false)); return n; };
@@ -67,19 +67,18 @@
     document.body.dataset.state = state;
     show('schedule');
 
-    const T = $('[data-title]'), P = $('[data-text]'), C = $('[data-count]'), W = $('[data-watch-label]'), N = $('[data-snipe]');
+    const T = $('[data-title]'), P = $('[data-text]'), C = $('[data-count]'), W = $('[data-watch-label]');
     C.hidden = true; W.textContent = 'Follow on Twitch';
-    const snipe = (t) => { if (N.textContent !== t || N.hidden) { N.textContent = t; N.hidden = false; } };
-    N.hidden = !(state === 'live' || state === 'holiday');
+    $('[data-chip]').textContent = { live: 'live', holiday: 'on a break' }[state] || 'offline';
+    $('[data-label]').textContent = { live: 'live now', holiday: 'on a break' }[state] || 'next stream';
+    screen(state === 'live');
 
     if (state === 'holiday') {
       const back = manualHoliday ? (override.holiday?.until ? new Date(`${override.holiday.until}T12:00:00`) : null) : new Date(schedule.vacation.end);
-      snipe('On a break');
       T.textContent = back ? `Back ${fShort.format(back)}` : 'Back soon';
       P.textContent = override.holiday?.message || 'No streams for a little while. Follow on Twitch and you will hear the moment I am back.';
       if (back) countdown(back);
     } else if (state === 'live') {
-      snipe('Live now');
       T.textContent = status.game || 'Live on Twitch';
       const mins = status.startedAt ? Math.max(1, Math.round((Date.now() - new Date(status.startedAt)) / 6e4)) : null;
       P.replaceChildren(status.title ? el('strong', { text: status.title }) : '', [mins ? ` · on for ${mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} hr ${mins % 60} min`}` : '', status.viewers != null ? ` · ${status.viewers} watching` : ''].join(''));
@@ -96,6 +95,13 @@
       T.textContent = 'Catch the next stream';
       P.textContent = 'Follow on Twitch to get a notification when I go live.';
     }
+  }
+  // Live: swap the offline art for the Twitch player (muted, so it can autoplay). Built once per live session.
+  function screen(live) {
+    const F = $('[data-frame]'), on = !!F.querySelector('iframe');
+    if (live === on) return;
+    if (!live) return F.replaceChildren(el('img', { src: '/img/offline.jpg', width: '1920', height: '1080', alt: 'elkz offline screen: the elk logo on a navy elk-face illustration' }));
+    F.replaceChildren(el('iframe', { src: `https://player.twitch.tv/?channel=elkz&parent=${location.hostname}&muted=true`, title: 'elkz live on Twitch', allowfullscreen: '' }));
   }
   function countdown(target) {
     const C = $('[data-count]'); C.hidden = false;
@@ -121,15 +127,15 @@
     setup: () => SETUP.length ? el('div', { class: 'rig' }, SETUP.map((sec) => el('div', {}, el('h3', { text: sec.title }),
       el('dl', {}, sec.items.map((it) => el('div', {}, el('dt', { text: it.label }), el('dd', { text: it.value }))))))) : el('p', { class: 'empty', text: 'Loading the setup.' }),
     games: () => {
-      const source = el('a', { href: https(GAMES?.profile) || LL_PROFILE, rel: 'noopener', text: 'Full list on Logged & Loaded' });
+      const source = el('a', { href: https(GAMES?.profile) || LL_PROFILE, rel: 'noopener', text: 'the full list on Logged & Loaded' });
       if (!GAMES) return el('p', { class: 'empty', text: 'Loading the game list.' });
       // Nothing to show: hide the section and its link rather than print an apology.
       const none = GAMES.error || GAMES.configured === false || !Array.isArray(GAMES.games) || !GAMES.games.length;
-      $('#games').hidden = !!none; $('.jump a[href="#games"]').hidden = !!none;
+      $('#backlog').hidden = !!none; $('.jump a[href="#backlog"]').hidden = !!none;
       if (none) return '';
       return el('div', {},
         el('ol', { class: 'lineup' }, GAMES.games.slice(0, 18).map((g) => el('li', {}, https(g.url) ? el('a', { href: g.url, rel: 'noopener', text: g.name }) : g.name))),
-        el('p', { class: 'lineup-note' }, GAMES.stale ? 'Last saved copy, as Logged & Loaded didn’t answer just now. ' : '', source, '.'));
+        el('p', { class: 'lineup-note' }, GAMES.stale ? 'Last saved copy, as Logged & Loaded didn’t answer just now. ' : 'Plus ', source, '.'));
     },
     fame: () => FAME && FAME.entries?.length ? el('div', {}, FAME.intro ? el('p', { class: 'empty', text: FAME.intro }) : null,
       el('dl', { class: 'credits' }, FAME.entries.map((e) => el('div', {}, el('dt', { text: e.title }), el('dd', {}, e.name, e.note ? el('small', { text: e.note }) : null), el('dd', { text: e.value || '' })))))
