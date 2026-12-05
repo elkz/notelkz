@@ -1,14 +1,9 @@
-// notelkz.net: live status, schedule and drawers. Data comes from /api (the core service) and /data/*.json.
+// notelkz.net: live status, schedule, clips, community, setup and games. Data comes from /api (the core service) and /data/*.json.
 (() => {
-  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const $ = (s, r = document) => r.querySelector(s);
   const el = (t, p = {}, ...k) => { const n = document.createElement(t); for (const [a, v] of Object.entries(p)) a === 'text' ? (n.textContent = v) : a === 'class' ? (n.className = v) : n.setAttribute(a, v); n.append(...k.flat(Infinity).filter((x) => x != null && x !== false)); return n; };
   const L = 'en-GB';
-  const fDay = new Intl.DateTimeFormat(L, { weekday: 'long' }), fDayS = new Intl.DateTimeFormat(L, { weekday: 'short' });
-  const fTime = new Intl.DateTimeFormat(L, { hour: '2-digit', minute: '2-digit' }), fDate = new Intl.DateTimeFormat(L, { day: 'numeric', month: 'long' });
-  const sod = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  const days = (d) => Math.round((sod(d) - sod(new Date())) / 864e5);
-  const when = (d) => { const n = days(d); const t = fTime.format(d); return n === 0 ? `today at ${t}` : n === 1 ? `tomorrow at ${t}` : n < 7 ? `${fDay.format(d)} at ${t}` : `${fDay.format(d)} ${fDate.format(d)} at ${t}`; };
-  const pad = (n) => String(n).padStart(2, '0');
+  const fTime = new Intl.DateTimeFormat(L, { hour: '2-digit', minute: '2-digit' });
 
   /* ---------- data: manual override file, then the core service (/api), then demo ---------- */
   const demo = new URLSearchParams(location.search).get('demo');
@@ -40,8 +35,7 @@
     const np = $('[data-np]');
     if (!m || !m.configured || !m.track) { np.hidden = true; return; }
     np.hidden = false;
-    np.dataset.playing = String(!!m.nowPlaying);
-    $('[data-np-label]').textContent = m.nowPlaying ? 'Listening to' : 'Last played';
+    $('[data-np-label]').textContent = m.nowPlaying ? 'Now playing' : 'Last played';
     $('[data-np-track]').textContent = m.artist ? `${m.track} · ${m.artist}` : m.track;
     np.title = $('[data-np-track]').textContent;
     if (m.url?.startsWith('https://open.spotify.com/')) np.href = m.url;
@@ -49,6 +43,14 @@
 
   /* ---------- states ---------- */
   let timer = 0;
+  const fShort = new Intl.DateTimeFormat(L, { weekday: 'short', day: 'numeric', month: 'short' });
+  const until = (target) => {
+    const m = Math.round((target - Date.now()) / 6e4);
+    if (m <= 0) return 'Starting now';
+    const d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60;
+    const part = (n, w) => (n ? `${n} ${w}${n === 1 ? '' : 's'}` : '');
+    return `In ${[part(d, 'day'), part(h, 'hr'), d ? '' : part(mm, 'min')].filter(Boolean).join(' ')}`;
+  };
   function render() {
     clearInterval(timer);
     const upcoming = (schedule?.segments || []).filter((x) => !x.cancelled && new Date(x.start) > new Date());
@@ -65,103 +67,97 @@
     document.body.dataset.state = state;
     show('schedule');
 
-    const S = $('[data-status]'), T = $('[data-title]'), P = $('[data-text]'), C = $('[data-count]'), B = $('[data-bar]'), W = $('[data-watch-label]');
-    C.hidden = true; B.dataset.mode = ''; B.firstElementChild.style.width = ''; W.textContent = 'Watch on Twitch';
+    const T = $('[data-title]'), P = $('[data-text]'), C = $('[data-count]'), W = $('[data-watch-label]'), N = $('[data-snipe]');
+    C.hidden = true; W.textContent = 'Follow on Twitch';
+    const snipe = (t) => { if (N.textContent !== t || N.hidden) { N.textContent = t; N.hidden = false; } };
+    N.hidden = !(state === 'live' || state === 'holiday');
 
     if (state === 'holiday') {
-      const until = manualHoliday ? (override.holiday?.until ? new Date(`${override.holiday.until}T12:00:00`) : null) : new Date(schedule.vacation.end);
-      const from = manualHoliday ? null : new Date(schedule.vacation.start);
-      S.textContent = 'On a break';
-      T.textContent = 'Taking a break.';
-      P.replaceChildren(override.holiday?.message || 'No streams for a little while. ', until ? el('span', {}, 'Back on ', el('strong', { text: `${fDay.format(until)} ${fDate.format(until)}` }), '.') : 'Back soon.');
-      if (until) countdown(until);
-      if (from && until) { B.dataset.mode = 'progress'; const k = Math.min(1, Math.max(0, (Date.now() - from) / (until - from))); B.firstElementChild.style.width = `${Math.round(k * 100)}%`; }
+      const back = manualHoliday ? (override.holiday?.until ? new Date(`${override.holiday.until}T12:00:00`) : null) : new Date(schedule.vacation.end);
+      snipe('On a break');
+      T.textContent = back ? `Back ${fShort.format(back)}` : 'Back soon';
+      P.textContent = override.holiday?.message || 'No streams for a little while. Follow on Twitch and you will hear the moment I am back.';
+      if (back) countdown(back);
     } else if (state === 'live') {
-      S.textContent = `Live now${status.viewers != null ? ` · ${status.viewers} watching` : ''}`;
-      T.textContent = "We're live.";
-      P.replaceChildren(el('strong', { text: status.game || 'Live on Twitch' }), status.title ? ` · ${status.title}` : '');
+      snipe('Live now');
+      T.textContent = status.game || 'Live on Twitch';
+      const mins = status.startedAt ? Math.max(1, Math.round((Date.now() - new Date(status.startedAt)) / 6e4)) : null;
+      P.replaceChildren(status.title ? el('strong', { text: status.title }) : '', [mins ? ` · on for ${mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} hr ${mins % 60} min`}` : '', status.viewers != null ? ` · ${status.viewers} watching` : ''].join(''));
       W.textContent = 'Watch live now';
     } else if (state === 'next') {
       const d = new Date(next.start);
-      S.textContent = `Offline · next stream ${fDayS.format(d)} ${fTime.format(d)}`;
-      T.textContent = 'Next stream in';
-      P.replaceChildren(el('strong', { text: next.title || 'Stream' }), next.game ? ` · ${next.game}, ` : ', ', when(d), '.');
+      T.textContent = `${fShort.format(d)} · ${fTime.format(d)}`;
+      P.replaceChildren(el('strong', { text: next.title || 'Stream' }), next.game ? ` · ${next.game}` : '');
       countdown(d);
     } else if (state === 'none') {
-      S.textContent = 'Offline';
-      T.textContent = 'No stream scheduled.';
-      P.textContent = 'Follow on Twitch and you will get a notification the moment I go live.';
+      T.textContent = 'Next stream TBC';
+      P.textContent = 'Follow on Twitch and you will hear the moment I go live.';
     } else {
-      S.textContent = 'twitch.tv/elkz';
-      T.textContent = 'Catch the next stream.';
+      T.textContent = 'Catch the next stream';
       P.textContent = 'Follow on Twitch to get a notification when I go live.';
     }
   }
   function countdown(target) {
     const C = $('[data-count]'); C.hidden = false;
-    const tick = () => { let s = Math.max(0, Math.floor((target - Date.now()) / 1000)); $('[data-d]').textContent = pad(Math.floor(s / 86400)); s %= 86400; $('[data-h]').textContent = pad(Math.floor(s / 3600)); $('[data-m]').textContent = pad(Math.floor((s % 3600) / 60)); $('[data-s]').textContent = pad(s % 60); if (target - Date.now() <= 0) { clearInterval(timer); setTimeout(load, 30000); } };
-    tick(); timer = setInterval(tick, 1000);
+    const tick = () => { C.textContent = until(target); if (target - Date.now() <= 0) { clearInterval(timer); setTimeout(load, 30000); } };
+    tick(); timer = setInterval(tick, 30000);
   }
 
   /* ---------- sections ---------- */
-  /* Game Tracker: served by the core service from the Logged & Loaded feed (cached, last good copy kept) */
   const LL_PROFILE = 'https://backlogged.notelkz.net/u/elkz';
   let GAMES = null;
   const loadGames = () => get('/api/games').then((d) => (GAMES = d)).catch(() => { if (!GAMES) GAMES = { error: true }; }).then(() => show('games'));
-  loadGames();
   let SETUP = [], FAME = null;
+  const https = (u, prefix = 'https://') => (typeof u === 'string' && u.startsWith(prefix) ? u : null);
+  const views = {
+    schedule: () => {
+      if (document.body.dataset.state === 'holiday') return el('p', { class: 'empty', text: 'On a break, so nothing is scheduled right now.' });
+      const list = (schedule?.segments || []).filter((x) => new Date(x.end || x.start) > new Date());
+      if (!list.length) return el('p', { class: 'empty', text: schedule ? 'Nothing scheduled yet. Follow on Twitch to get a notification when I go live.' : 'Loading the schedule from Twitch.' });
+      return el('ol', { class: 'dates' }, list.map((x) => { const d = new Date(x.start); return el('li', { class: x.cancelled ? 'off' : '' },
+        el('span', { class: 'd', text: fShort.format(d) }), el('span', { class: 't', text: fTime.format(d) }),
+        el('span', {}, el('b', { text: x.title || 'Stream' }), el('small', { text: x.game || 'Game to be announced' }))); }));
+    },
+    setup: () => SETUP.length ? el('div', { class: 'rig' }, SETUP.map((sec) => el('div', {}, el('h3', { text: sec.title }),
+      el('dl', {}, sec.items.map((it) => el('div', {}, el('dt', { text: it.label }), el('dd', { text: it.value }))))))) : el('p', { class: 'empty', text: 'Loading the setup.' }),
+    games: () => {
+      const source = el('a', { href: https(GAMES?.profile) || LL_PROFILE, rel: 'noopener', text: 'Full list on Logged & Loaded' });
+      if (!GAMES) return el('p', { class: 'empty', text: 'Loading the game list.' });
+      // Nothing to show: hide the section and its link rather than print an apology.
+      const none = GAMES.error || GAMES.configured === false || !Array.isArray(GAMES.games) || !GAMES.games.length;
+      $('#games').hidden = !!none; $('.jump a[href="#games"]').hidden = !!none;
+      if (none) return '';
+      return el('div', {},
+        el('ol', { class: 'lineup' }, GAMES.games.slice(0, 18).map((g) => el('li', {}, https(g.url) ? el('a', { href: g.url, rel: 'noopener', text: g.name }) : g.name))),
+        el('p', { class: 'lineup-note' }, GAMES.stale ? 'Last saved copy, as Logged & Loaded didn’t answer just now. ' : '', source, '.'));
+    },
+    fame: () => FAME && FAME.entries?.length ? el('div', {}, FAME.intro ? el('p', { class: 'empty', text: FAME.intro }) : null,
+      el('dl', { class: 'credits' }, FAME.entries.map((e) => el('div', {}, el('dt', { text: e.title }), el('dd', {}, e.name, e.note ? el('small', { text: e.note }) : null), el('dd', { text: e.value || '' })))))
+      : el('p', { class: 'empty', text: 'Nobody on the wall yet. Tips, cheers and gifted subs land here.' }),
+  };
+  const show = (k) => $(`[data-sec="${k}"]`).replaceChildren(views[k]() || '');
+
+  loadGames();
   get('/data/setup.json').then((d) => (SETUP = d.sections || [])).catch(() => {}).then(() => show('setup'));
   // StreamElements via the core service; the hand-edited file only when that isn't set up.
   get('/api/fame').then((d) => (d.configured ? d : Promise.reject())).catch(() => get('/data/fame.json')).then((d) => (FAME = d)).catch(() => {}).then(() => show('fame'));
-  const views = {
-    schedule: ['Schedule', () => { const list = schedule?.segments || []; if (document.body.dataset.state === 'holiday') return el('p', { class: 'empty', text: 'On a break, so nothing is scheduled right now.' });
-      return list.length ? el('div', {}, list.map((x) => { const d = new Date(x.start); return el('div', { class: 'item' }, el('span', {}, el('b', { text: `${fDayS.format(d)} ${fTime.format(d)}` }), el('small', { text: fDate.format(d) })), el('span', {}, el('b', { text: x.title || 'Stream' }), el('small', { text: x.game || '' })), x.cancelled ? el('span', { class: 'tag', text: 'Cancelled' }) : null); })) : el('p', { class: 'empty', text: 'Nothing scheduled yet.' }); }],
-    setup: ['Setup', () => el('div', { class: 'setup' }, SETUP.map((sec) => el('div', {},el('p', { class: 'h3', text: sec.title }), sec.items.map((it) => el('div', { class: 'item' }, el('span', { text: it.label }), el('span', { text: it.value }))))))],
-    games: ['Game Tracker', () => {
-      const https = (u, prefix = 'https://') => (typeof u === 'string' && u.startsWith(prefix) ? u : null);
-      const profile = https(GAMES?.profile) || LL_PROFILE;
-      const source = el('a', { class: 'gt-source', href: profile, rel: 'noopener', text: 'Tracked on Logged & Loaded' });
-      if (!GAMES) return el('p', { class: 'empty', text: 'Loading…' });
-      if (GAMES.error || GAMES.configured === false || !Array.isArray(GAMES.games)) {
-        return el('div', {}, el('p', { class: 'empty', text: "Couldn't load the game list just now. It's on Logged & Loaded in the meantime." }), source);
-      }
-      const row = (g, ordered) => {
-        const meta = [g.year, (g.platforms || []).join(', '), g.hours != null ? `${g.hours} h played` : null].filter(Boolean).join(' · ');
-        const cover = https(g.cover, 'https://images.igdb.com/')
-          ? el('img', { class: 'gt-cover', src: g.cover, alt: '', loading: 'lazy', width: '44', height: '59' })
-          : el('span', { class: 'gt-cover', 'aria-hidden': 'true' });
-        const url = https(g.url);
-        const title = url ? el('a', { class: 'gt-title', href: url, rel: 'noopener', text: g.name }) : el('span', { class: 'gt-title', text: g.name });
-        return el('li', { class: `gt-item${ordered ? ' gt-item--ordered' : ''}` },
-          ordered ? el('span', { class: 'gt-pos', text: String(g.position) }) : null,
-          cover, el('span', { class: 'gt-text' }, title, meta ? el('small', { text: meta }) : null));
-      };
-      return el('div', {},
-        GAMES.title ? el('p', { class: 'h3', text: GAMES.title }) : null,
-        GAMES.games.length ? el('ol', { class: 'gt-list' }, GAMES.games.map((g) => row(g, true))) : el('p', { class: 'gt-note', text: 'No games on the list right now.' }),
-        GAMES.stale ? el('p', { class: 'gt-note', text: "Logged & Loaded didn't answer just now, so this is the last saved copy." }) : null,
-        source);
-    }],
-    fame: ['Wall of Fame', () => FAME && FAME.entries?.length ? el('div', {}, FAME.intro ? el('p', { class: 'empty', text: FAME.intro }) : null, FAME.entries.map((e) => [el('p', { class: 'h3', text: e.title }), el('div', { class: 'item' }, el('span', {}, el('b', { text: e.name }), e.note ? el('small', { text: e.note }) : null), e.value ? el('span', { text: e.value }) : null)])) : el('p', { class: 'empty', text: 'Nobody on the wall yet.' })],
-  };
+
   /* Clips and past broadcasts from the core service. Only Twitch-hosted images and links are used. */
   const tw = (u) => (typeof u === 'string' && /^https:\/\/([a-z0-9-]+\.)*(twitch\.tv|jtvnw\.net)\//.test(u) ? u : null);
-  const fDateS = new Intl.DateTimeFormat(L, { day: 'numeric', month: 'short' });
+  const fDateS = new Intl.DateTimeFormat(L, { day: 'numeric', month: 'short', year: 'numeric' });
   const views$ = (n) => `${Number(n || 0).toLocaleString(L)} view${n === 1 ? '' : 's'}`;
-  const hm = (sec) => { const h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60); return h ? `${h} h ${m} min` : `${m} min`; };
-  const card = (x, meta) => el('a', { class: 'clip', href: tw(x.url) || 'https://twitch.tv/elkz', rel: 'noopener' },
-    tw(x.thumbnail) ? el('img', { src: x.thumbnail, alt: '', loading: 'lazy', width: '480', height: '270' }) : el('span', { class: 'ph', 'aria-hidden': 'true' }),
-    el('b', { text: x.title || 'Untitled' }), el('small', { text: meta }));
+  const hm = (sec) => { const h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60); return h ? `${h} hr ${m} min` : `${m} min`; };
+  const clip = (x, meta) => el('a', { class: 'clip', href: tw(x.url) || 'https://twitch.tv/elkz', rel: 'noopener' },
+    el('span', { class: 'print' }, tw(x.thumbnail) ? el('img', { src: x.thumbnail, alt: '', loading: 'lazy', width: '480', height: '270' }) : null),
+    el('b', { text: x.title || 'Untitled clip' }), el('small', { text: meta }));
   Promise.allSettled([get('/api/clips'), get('/api/videos')]).then(([c, v]) => {
     const clips = (c.value?.clips || []).slice().sort((a, b) => b.views - a.views).slice(0, 6);
-    const vods = (v.value?.videos || []).filter((x) => tw(x.thumbnail)).slice(0, 3);
+    const vods = (v.value?.videos || []).filter((x) => tw(x.thumbnail)).slice(0, 2);
     if (!clips.length && !vods.length) return $('.jump a[href="#clips"]').remove();
-    $('[data-sec="clips"]').replaceChildren(...clips.map((x) => card(x, `${views$(x.views)} · ${fDateS.format(new Date(x.createdAt))}`)));
-    if (vods.length) { $('[data-vods-head]').hidden = false; $('[data-sec="vods"]').replaceChildren(el('div', { class: 'clips' }, vods.map((x) => card(x, `${hm(x.duration)} · ${fDateS.format(new Date(x.createdAt))}`)))); }
-    if (!clips.length) $('#clips h2').textContent = 'Past broadcasts', $('[data-vods-head]').hidden = true;
+    $('[data-sec="clips"]').replaceChildren(...clips.map((x) => clip(x, `${views$(x.views)} · ${fDateS.format(new Date(x.createdAt))}`)));
+    if (vods.length) { $('[data-vods-head]').hidden = false; $('[data-sec="vods"]').replaceChildren(el('div', { class: 'clip-grid' }, vods.map((x) => clip(x, `${hm(x.duration)} · ${fDateS.format(new Date(x.createdAt))}`)))); }
     $('#clips').hidden = false;
   });
-  const show = (k) => $(`[data-sec="${k}"]`).replaceChildren(views[k][1]());
 
   load();
   setInterval(() => { if (!document.hidden && !demo) load(); }, 60000);
