@@ -9,14 +9,14 @@ import { loadState, saveState } from './state.js';
 import { TwitchClient } from './twitch.js';
 import { DiscordClient } from './discord.js';
 import { createServer } from './server.js';
+import { createAdmin } from './admin.js';
 import { planEventSync, applyEventPlan, planLiveTransition, planClipPosts, clipMessage } from './sync.js';
 import { EventStatus } from './discord.js';
 import { SpotifyClient } from './spotify.js';
 import { fetchFame } from './streamelements.js';
-import { fetchGames } from './backlogged.js';
 
 const twitchUrl = `https://www.twitch.tv/${config.twitch.login}`;
-const cache = { status: null, schedule: null, clips: null, videos: null, music: null, games: null, fame: null };
+const cache = { status: null, schedule: null, clips: null, videos: null, music: null, fame: null };
 const lastRun = {};
 const lastError = {};
 const state = await loadState(config.stateFile);
@@ -128,6 +128,7 @@ function every(name, ms, job) {
 
 /* ---------- start ---------- */
 
+const admin = createAdmin({ twitch, siteUrl: config.siteUrl, admins: config.admins, state, persist });
 const server = createServer(cache, () => ({
   ok: Object.keys(lastError).length === 0,
   twitch: twitchEnabled(),
@@ -135,27 +136,8 @@ const server = createServer(cache, () => ({
   user: user?.login ?? null,
   lastRun,
   lastError,
-}));
+}), admin);
 server.listen(config.port, config.host, () => log.info(`API listening on http://${config.host}:${config.port}`));
-
-if (config.backlogged.url) {
-  // Start from the copy saved last time, so the drawer has games even before the first fetch.
-  if (Array.isArray(state.games?.games)) cache.games = { ...state.games, stale: true };
-  every('games', config.intervals.games, async () => {
-    try {
-      const g = await fetchGames({ url: config.backlogged.url });
-      cache.games = { configured: true, ...g, stale: false, fetchedAt: new Date().toISOString() };
-      state.games = cache.games;
-      persist();
-    } catch (err) {
-      // Keep serving the last good copy, marked as stale.
-      if (cache.games) cache.games = { ...cache.games, stale: true };
-      throw err;
-    }
-  });
-} else {
-  cache.games = { configured: false };
-}
 
 if (config.spotify.clientId && config.spotify.clientSecret && config.spotify.refreshToken) {
   const spotify = new SpotifyClient(config.spotify);

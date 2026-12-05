@@ -14,11 +14,10 @@ export const config = {
     login: (env.TWITCH_LOGIN || 'elkz').toLowerCase(),
   },
 
-  // Logged & Loaded public feed for the Game Tracker: the list named in ?lists= (your public Backlog list).
-  // Set BACKLOGGED_FEED_URL= (empty) to turn it off.
-  backlogged: {
-    url: env.BACKLOGGED_FEED_URL ?? 'https://backlogged.notelkz.net/api/public/elkz/games?lists=backlog&count=30',
-  },
+  // The /admin page: the site's own address (Twitch sends you back to <SITE_URL>/api/auth/callback)
+  // and which Twitch logins may sign in. Defaults to just the channel owner.
+  siteUrl: (env.SITE_URL || 'https://notelkz.net').replace(/\/$/, ''),
+  admins: (env.ADMIN_LOGINS || env.TWITCH_LOGIN || 'elkz').toLowerCase().split(',').map((s) => s.trim()).filter(Boolean),
 
   // Spotify now playing. Get the refresh token once with: node --env-file=.env scripts/spotify-auth.js
   spotify: {
@@ -54,7 +53,6 @@ export const config = {
     clips: num(env.POLL_CLIPS_SECONDS, 600) * 1000,
     videos: num(env.POLL_VIDEOS_SECONDS, 1800) * 1000,
     music: num(env.POLL_MUSIC_SECONDS, 30) * 1000,
-    games: num(env.POLL_GAMES_SECONDS, 300) * 1000,
     fame: num(env.POLL_FAME_SECONDS, 300) * 1000,
   },
 };

@@ -5,7 +5,7 @@
   const L = 'en-GB';
   const fTime = new Intl.DateTimeFormat(L, { hour: '2-digit', minute: '2-digit' });
 
-  /* ---------- data: manual override file, then the core service (/api), then demo ---------- */
+  /* ---------- data: the core service (/api; the break switch is set on /admin), then demo ---------- */
   const demo = new URLSearchParams(location.search).get('demo');
   const get = (u) => fetch(u, { cache: 'no-store', signal: AbortSignal.timeout(6000) }).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
   const at = (d, h, m = 0) => { const x = new Date(); x.setDate(x.getDate() + d); x.setHours(h, m, 0, 0); return x.toISOString(); };
@@ -22,7 +22,7 @@
 
   async function load() {
     if (demo) { ({ status, schedule, override } = DEMO); music({ configured: true, nowPlaying: true, track: 'Midnight City', artist: 'M83' }); return render(); }
-    const [o, s, sc, mu] = await Promise.allSettled([get('/data/status.json'), get('/api/status'), get('/api/schedule'), get('/api/music')]);
+    const [o, s, sc, mu] = await Promise.allSettled([get('/api/break'), get('/api/status'), get('/api/schedule'), get('/api/music')]);
     if (mu.status === 'fulfilled') music(mu.value);
     if (o.status === 'fulfilled') override = o.value;
     if (s.status === 'fulfilled') status = s.value;
@@ -111,9 +111,8 @@
   }
 
   /* ---------- sections ---------- */
-  const LL_PROFILE = 'https://backlogged.notelkz.net/u/elkz';
-  let GAMES = null;
-  const loadGames = () => get('/api/games').then((d) => (GAMES = d)).catch(() => { if (!GAMES) GAMES = { error: true }; }).then(() => show('games'));
+  // The backlog is edited on /admin: 'stream' (what's coming up on stream) and 'all' (everything).
+  let BACKLOG = null;
   let SETUP = [], FAME = null;
   const https = (u, prefix = 'https://') => (typeof u === 'string' && u.startsWith(prefix) ? u : null);
   const views = {
@@ -128,15 +127,18 @@
     setup: () => SETUP.length ? el('div', { class: 'rig' }, SETUP.map((sec) => el('div', {}, el('h3', { text: sec.title }),
       el('dl', {}, sec.items.map((it) => el('div', {}, el('dt', { text: it.label }), el('dd', { text: it.value }))))))) : el('p', { class: 'empty', text: 'Loading the setup.' }),
     games: () => {
-      const source = el('a', { href: https(GAMES?.profile) || LL_PROFILE, rel: 'noopener', text: 'the full list on Logged & Loaded' });
-      if (!GAMES) return el('p', { class: 'empty', text: 'Loading the game list.' });
+      if (!BACKLOG) return el('p', { class: 'empty', text: 'Loading the backlog.' });
+      const list = (k) => (Array.isArray(BACKLOG[k]) ? BACKLOG[k] : []).filter((g) => typeof g?.name === 'string' && g.name.trim());
+      const stream = list('stream'), all = list('all');
       // Nothing to show: hide the section and its link rather than print an apology.
-      const none = GAMES.error || GAMES.configured === false || !Array.isArray(GAMES.games) || !GAMES.games.length;
-      $('#backlog').hidden = !!none; $('.jump a[href="#backlog"]').hidden = !!none;
+      const none = !stream.length && !all.length;
+      $('#backlog').hidden = none; $('.jump a[href="#backlog"]').hidden = none;
       if (none) return '';
       return el('div', {},
-        el('ol', { class: 'lineup' }, GAMES.games.slice(0, 18).map((g) => el('li', {}, https(g.url) ? el('a', { href: g.url, rel: 'noopener', text: g.name }) : g.name))),
-        el('p', { class: 'lineup-note' }, GAMES.stale ? 'Last saved copy, as Logged & Loaded didn’t answer just now. ' : 'Plus ', source, '.'));
+        stream.length ? [el('h3', { class: 'sub', text: 'Up next on stream' }), el('ol', { class: 'shelf' }, stream.map((g) => el('li', {},
+          el('span', { class: 'box' }, igdb(g.cover, 'cover_big') ? el('img', { src: igdb(g.cover, 'cover_big'), alt: '', loading: 'lazy', width: '264', height: '352' }) : el('span', { class: 'nocover', text: g.name })),
+          el('b', { text: g.name }), el('small', { text: gameMeta(g) }))))] : null,
+        all.length ? pile(all) : null);
     },
     fame: () => FAME && FAME.entries?.length ? el('div', {}, FAME.intro ? el('p', { class: 'empty', text: FAME.intro }) : null,
       el('dl', { class: 'credits' }, FAME.entries.map((e) => el('div', {}, el('dt', { text: e.title }), el('dd', {}, e.name, e.note ? el('small', { text: e.note }) : null), el('dd', { text: e.value || '' })))))
@@ -144,10 +146,39 @@
   };
   const show = (k) => $(`[data-sec="${k}"]`).replaceChildren(views[k]() || '');
 
-  loadGames();
+  // Saved from /admin; until the first save, the starter file in web/data.
+  get('/api/backlog').catch(() => get('/data/backlog.json')).then((d) => (BACKLOG = d)).catch(() => (BACKLOG = {})).then(() => show('games'));
   get('/data/setup.json').then((d) => (SETUP = d.sections || [])).catch(() => {}).then(() => show('setup'));
   // StreamElements via the core service; the hand-edited file only when that isn't set up.
   get('/api/fame').then((d) => (d.configured ? d : Promise.reject())).catch(() => get('/data/fame.json')).then((d) => (FAME = d)).catch(() => {}).then(() => show('fame'));
+
+  /* The whole backlog: folded away, with a search box and genre filters once it's open. */
+  const igdb = (u, size) => (https(u, 'https://images.igdb.com/') ? u.replace(/\/t_\w+\//, `/t_${size}/`) : null);
+  const gameMeta = (g) => [g.year, ...(Array.isArray(g.genres) ? g.genres : [])].filter(Boolean).join(' · ');
+  function pile(all) {
+    const counts = {};
+    all.forEach((g) => (g.genres || []).forEach((x) => (counts[x] = (counts[x] || 0) + 1)));
+    const top = Object.keys(counts).sort((a, b) => counts[b] - counts[a]).slice(0, 8);
+    const rows = all.map((g) => el('li', {}, igdb(g.cover, 'cover_small') ? el('img', { src: igdb(g.cover, 'cover_small'), alt: '', loading: 'lazy', width: '90', height: '128' }) : el('span', { class: 'thumb' }),
+      el('span', {}, el('b', { text: g.name }), el('small', { text: gameMeta(g) }))));
+    const search = el('input', { type: 'search', placeholder: 'Search the backlog', 'aria-label': 'Search the backlog' });
+    const count = el('p', { class: 'pile-count', 'aria-live': 'polite' });
+    const chips = ['', ...top].map((x) => el('button', { type: 'button', class: 'chip-f', 'aria-pressed': String(!x), text: x || 'All' }));
+    let genre = '';
+    const apply = () => {
+      const q = search.value.trim().toLowerCase();
+      let n = 0;
+      rows.forEach((r, i) => { const ok = (!q || all[i].name.toLowerCase().includes(q)) && (!genre || (all[i].genres || []).includes(genre)); r.hidden = !ok; n += ok; });
+      count.textContent = n === all.length ? `${n} games` : n ? `${n} of ${all.length} games` : 'No games match that.';
+    };
+    chips.forEach((c, i) => c.addEventListener('click', () => { genre = i ? top[i - 1] : ''; chips.forEach((b) => b.setAttribute('aria-pressed', String(b === c))); apply(); }));
+    search.addEventListener('input', apply);
+    apply();
+    return el('details', { class: 'pile' },
+      el('summary', {}, el('span', { text: 'The whole backlog' }), el('small', { text: `${all.length} games` })),
+      el('div', { class: 'pile-tools' }, search, top.length ? el('div', { class: 'chips', role: 'group', 'aria-label': 'Filter by genre' }, chips) : null),
+      count, el('ol', { class: 'pile-list' }, rows));
+  }
 
   /* Clips and past broadcasts from the core service. Only Twitch-hosted images and links are used. */
   const tw = (u) => (typeof u === 'string' && /^https:\/\/([a-z0-9-]+\.)*(twitch\.tv|jtvnw\.net)\//.test(u) ? u : null);
