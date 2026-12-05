@@ -6,3 +6,6 @@ node_modules/
 
 # 4K scenes are large; regenerate with: node brand/render.mjs
 brand/backgrounds/*/scene-3840x2160.png
+
+# written by deploy/break.sh on the server
+web/data/status.json

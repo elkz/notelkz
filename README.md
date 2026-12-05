@@ -8,7 +8,6 @@ web/                 the site (nginx serves this folder)
   data/              ← edit these to change what the page sections show
     setup.json         Setup section
     fame.json          Wall of Fame (only used when StreamElements is not set up)
-    status.json        holiday mode (see below)
 services/core/       small Node service (no dependencies): reads Twitch, Spotify, StreamElements and Logged & Loaded, serves /api
 deploy/              nginx config, systemd unit, update script
 ```
@@ -21,7 +20,8 @@ deploy/              nginx config, systemd unit, update script
 - **Wall of Fame** shows your StreamElements all-time and monthly top tipper, top cheerer and top sub gifter, refreshed every 5 minutes. Set `STREAMELEMENTS_CHANNEL_ID` and `STREAMELEMENTS_JWT` in `.env`; without them the section falls back to `web/data/fame.json`.
 - **Now playing** comes from Spotify (free account is fine). Set it up once with the steps in `.env.example`.
 - The page picks its state by itself: **live**, **next stream** (countdown), **nothing scheduled**, or **holiday**.
-- **Holiday** turns on when your Twitch schedule is in vacation mode, or when `web/data/status.json` says `"mode": "holiday"`. Set `"until": "YYYY-MM-DD"` to show a return date and countdown; set `"mode": "auto"` to go back.
+- **Holiday** (on a break) turns on when your Twitch schedule is in vacation mode, or with the break switch on the server:
+  `sudo /var/www/notelkz/deploy/break.sh 2026-12-28 "Optional message"` (the date shows a countdown; leave it out if you don't know). `sudo /var/www/notelkz/deploy/break.sh off` goes back to normal. The page notices within a minute.
 - Optional: with Discord settings in `.env`, the service also mirrors your Twitch schedule into Discord events and posts new clips to a channel (see `services/core/.env.example`).
 
 ## Editing

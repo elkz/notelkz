@@ -172,13 +172,14 @@ h1 { font-size: clamp(3.6rem, 9vw, 8.5rem); }
 .credits small { display: block; font-size: .8rem; color: var(--soft); }
 
 /* setup */
-.rig { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1.25rem; }
-.rig > div { padding: 1.5rem; background: rgb(13 13 15 / .85); box-shadow: var(--lift); }
-.rig h3 { font-size: 1.9rem; margin-bottom: 1rem; color: var(--orange); }
+/* cards flow down columns like a masonry wall, so one long list (the PC) never leaves holes beside the short ones */
+.rig { columns: 300px 3; column-gap: 1.5rem; }
+.rig > div { break-inside: avoid; margin-bottom: 1.5rem; padding: 1.75rem 1.75rem 1.25rem; background: rgb(13 13 15 / .85); box-shadow: var(--lift); }
+.rig h3 { font-size: 1.9rem; margin-bottom: .75rem; color: var(--orange); }
 .rig dl { margin: 0; }
-.rig dl > div { display: grid; grid-template-columns: 7.5rem 1fr; gap: .75rem; padding: .5rem 0; border-top: 1px solid var(--line); }
-.rig dt { color: var(--soft); font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; }
-.rig dd { margin: 0; font-size: .9rem; }
+.rig dl > div { padding: .85rem 0; border-top: 1px solid var(--line); }
+.rig dt { color: var(--soft); font: 700 .78rem/1.2 var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+.rig dd { margin: .3rem 0 0; font-size: 1rem; line-height: 1.35; }
 
 /* backlog: numbered tags */
 .lineup { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .7rem; counter-reset: g; }
@@ -232,7 +233,6 @@ h1 { font-size: clamp(3.6rem, 9vw, 8.5rem); }
 @media (max-width: 560px) {
   .watch span { display: none; }
   .clip-grid { grid-template-columns: 1fr; }
-  .rig dl > div { grid-template-columns: 6rem 1fr; }
   .btn { flex: 1 1 100%; }
   .reel { display: none; }
 }
